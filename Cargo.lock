@@ -810,7 +810,8 @@ dependencies = [
 [[package]]
 name = "slop-algebra"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b44536b0d3267951634cd7f768c3ba73e0b64e05b2ca4783616d4e54cbf324d"
 dependencies = [
  "itertools 0.14.0",
  "p3-field",
@@ -820,7 +821,8 @@ dependencies = [
 [[package]]
 name = "slop-bn254"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae41b4d69a3cd4848f91f21e768cf4e623529dab91b0eb85d0fe80455c7a0d4e"
 dependencies = [
  "ff",
  "p3-bn254-fr",
@@ -834,7 +836,8 @@ dependencies = [
 [[package]]
 name = "slop-challenger"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aebbf4fde396e40eeb534981be75547ab89b4a348c4136961627c06d0cbcd51f"
 dependencies = [
  "p3-challenger",
  "serde",
@@ -845,7 +848,8 @@ dependencies = [
 [[package]]
 name = "slop-koala-bear"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "627eb3ed4c0918f2dd2e70d2a1d312049ec3d2aa57fa0f7dbe2c3d9cd94993e4"
 dependencies = [
  "lazy_static",
  "p3-koala-bear",
@@ -859,7 +863,8 @@ dependencies = [
 [[package]]
 name = "slop-poseidon2"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "51676e05a2891b15cd624b74c8aaa03cc10d5eb51542eeab5019294ad47c21fb"
 dependencies = [
  "p3-poseidon2",
 ]
@@ -867,12 +872,14 @@ dependencies = [
 [[package]]
 name = "slop-primitives"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "91992a8acf6a9a4c52dee00142840d30c8cc9bbb3ff30ca3d56dcde428a591dd"
 
 [[package]]
 name = "slop-symmetric"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cb116ad23028ab41fe5228905a17bbeaf7b5fb7ec6790163bb8e8fef7092ffc"
 dependencies = [
  "p3-symmetric",
 ]
@@ -880,7 +887,8 @@ dependencies = [
 [[package]]
 name = "sp1-lib"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e8a36aae1b35d6eae35b479d23c818bb32c22e7c0e34cc1e1bc7c68319c94368"
 dependencies = [
  "bincode",
  "serde",
@@ -890,7 +898,8 @@ dependencies = [
 [[package]]
 name = "sp1-primitives"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2ad891be0e48ab9ca110486f122cf799a707e5ca327a75669cfc2792b086882"
 dependencies = [
  "bincode",
  "blake3",
@@ -913,7 +922,8 @@ dependencies = [
 [[package]]
 name = "sp1-zkvm"
 version = "6.10.0"
-source = "git+https://github.com/succinctlabs/sp1?tag=v6.10.0#d83ed91f96701209613720708f36ffce0e98ed33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a82fd01010cb37e0a3b1ffdac814641dcb39040f5e4eef86bad5ee1edc9b54d"
 dependencies = [
  "cfg-if",
  "critical-section",
