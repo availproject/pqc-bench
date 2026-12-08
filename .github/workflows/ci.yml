@@ -36,13 +36,10 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Install protoc
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
-      - name: Install SP1 toolchain
-        run: |
-          curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "${RUNNER_TEMP}/sp1up"
-          bash "${RUNNER_TEMP}/sp1up" --version "${SP1_VERSION}" --token "${{ secrets.GITHUB_TOKEN }}"
-          echo "${HOME}/.sp1/bin" >> "${GITHUB_PATH}"
+      - uses: ./.github/actions/setup-sp1
+        with:
+          sp1-version: ${{ env.SP1_VERSION }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: make clippy
 
   test:
@@ -54,11 +51,8 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - uses: Swatinem/rust-cache@v2
-      - name: Install protoc
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
-      - name: Install SP1 toolchain
-        run: |
-          curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "${RUNNER_TEMP}/sp1up"
-          bash "${RUNNER_TEMP}/sp1up" --version "${SP1_VERSION}" --token "${{ secrets.GITHUB_TOKEN }}"
-          echo "${HOME}/.sp1/bin" >> "${GITHUB_PATH}"
+      - uses: ./.github/actions/setup-sp1
+        with:
+          sp1-version: ${{ env.SP1_VERSION }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: make test

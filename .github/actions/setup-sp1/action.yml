@@ -1,0 +1,26 @@
+name: Set up SP1
+description: Install protoc and the SP1 toolchain.
+
+inputs:
+  sp1-version:
+    description: SP1 toolchain version to install.
+    required: true
+  github-token:
+    description: GitHub token that sp1up uses to download releases.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install protoc
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+    - name: Install SP1 toolchain
+      shell: bash
+      env:
+        SP1_VERSION: ${{ inputs.sp1-version }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "${RUNNER_TEMP}/sp1up"
+        bash "${RUNNER_TEMP}/sp1up" --version "${SP1_VERSION}" --token "${GITHUB_TOKEN}"
+        echo "${HOME}/.sp1/bin" >> "${GITHUB_PATH}"
