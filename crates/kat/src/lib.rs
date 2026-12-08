@@ -1,4 +1,8 @@
+mod signature_verification_vector;
+
 use core::fmt;
+
+pub use signature_verification_vector::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector, SignatureVerificationVectorError};
 
 const SHAKE_128S_SIMPLE_VECTORS: &str = include_str!("../../../kats/sphincs-shake-128s-simple.kat");
 const RECORD_SEPARATOR: &str = "\n\n";
