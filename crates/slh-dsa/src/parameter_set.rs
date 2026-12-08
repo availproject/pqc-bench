@@ -1,3 +1,4 @@
+use crate::keccak::LANE_BYTE_LENGTH;
 use core::mem::size_of;
 
 const WINTERNITZ_PARAMETER: usize = 16;
@@ -9,8 +10,22 @@ const MAXIMUM_TREE_INDEX_BIT_LENGTH: usize = 64;
 const MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH: usize = 32;
 pub(crate) const MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH: usize = 64;
 
+pub trait HashNode: Copy + Default + Eq + AsRef<[u64]> + AsMut<[u64]> {
+    #[must_use]
+    fn from_le_bytes(encoded: &[u8]) -> Self {
+        let mut node = Self::default();
+        let (lane_bytes, _) = encoded.as_chunks::<LANE_BYTE_LENGTH>();
+        for (lane, bytes) in node.as_mut().iter_mut().zip(lane_bytes) {
+            *lane = u64::from_le_bytes(*bytes);
+        }
+        node
+    }
+}
+
+impl<Lanes: Copy + Default + Eq + AsRef<[u64]> + AsMut<[u64]>> HashNode for Lanes {}
+
 pub trait ParameterSet {
-    type Node: Copy + Default + Eq + AsRef<[u8]> + AsMut<[u8]>;
+    type Node: HashNode;
 
     const HYPERTREE_HEIGHT: usize;
     const HYPERTREE_LAYER_COUNT: usize;

@@ -24,7 +24,7 @@ mod xmss;
 pub use keccak::{KECCAK_LANE_COUNT, KeccakPermutation, KeccakState};
 #[cfg(feature = "native-keccak")]
 pub use native_keccak::NativeKeccak;
-pub use parameter_set::ParameterSet;
+pub use parameter_set::{HashNode, ParameterSet};
 pub use public_key::{PublicKey, PublicKeyLengthError};
 pub use shake_128s_simple::Shake128sSimple;
 pub use shake256::{Shake256Absorber, Shake256Squeezer};

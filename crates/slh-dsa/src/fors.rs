@@ -1,7 +1,7 @@
 use crate::address::{HypertreeAddress, KeypairIndex, LayerIndex, NodeHeight, NodeIndex, TreeIndex};
 use crate::authentication_path::AuthenticationPath;
 use crate::keccak::KeccakPermutation;
-use crate::parameter_set::ParameterSet;
+use crate::parameter_set::{HashNode, ParameterSet};
 use crate::tweakable_hash::TweakableHasher;
 use core::marker::PhantomData;
 
@@ -59,8 +59,7 @@ impl<'signature, Parameters: ParameterSet> ForsSignature<'signature, Parameters>
         let trees = self.tree_signatures.chunks_exact(tree_signature_byte_length).zip(message.leaf_indices());
         for ((tree_signature, leaf_index_in_tree), tree_number) in trees.zip(0u32..) {
             let (secret_bytes, authentication_bytes) = tree_signature.split_at_checked(Parameters::NODE_BYTE_LENGTH)?;
-            let mut secret = Parameters::Node::default();
-            secret.as_mut().copy_from_slice(secret_bytes);
+            let secret = Parameters::Node::from_le_bytes(secret_bytes);
             let leaf_index = NodeIndex::new((tree_number << Parameters::FORS_TREE_HEIGHT) | leaf_index_in_tree);
             address.set_node(NodeHeight::new(0), leaf_index);
             let leaf = hasher.hash_node(&address, &secret);

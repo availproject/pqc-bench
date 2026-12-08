@@ -70,7 +70,7 @@ pub(crate) struct NodeSequenceCompressor<Parameters, Permutation> {
 impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<Parameters, Permutation> {
     pub(crate) fn new(public_key: &PublicKey<Parameters>, permutation: Permutation) -> Self {
         let mut seeded_absorber = Shake256Absorber::new(permutation);
-        seeded_absorber.absorb(public_key.seed().as_ref());
+        seeded_absorber.absorb_lanes(public_key.seed().as_ref());
         Self {
             seeded_absorber,
             parameters: PhantomData,
@@ -79,7 +79,7 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
 
     pub(crate) fn hash_node<Address: SingleNodeAddress>(&self, address: &Address, node: &Parameters::Node) -> Parameters::Node {
         let mut absorber = self.addressed_absorber(address);
-        absorber.absorb(node.as_ref());
+        absorber.absorb_lanes(node.as_ref());
         absorber.finalize_into()
     }
 
@@ -90,8 +90,8 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
         right_node: &Parameters::Node,
     ) -> Parameters::Node {
         let mut absorber = self.addressed_absorber(address);
-        absorber.absorb(left_node.as_ref());
-        absorber.absorb(right_node.as_ref());
+        absorber.absorb_lanes(left_node.as_ref());
+        absorber.absorb_lanes(right_node.as_ref());
         absorber.finalize_into()
     }
 
@@ -111,7 +111,7 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
 
 impl<Parameters: ParameterSet, Permutation: KeccakPermutation> NodeSequenceCompressor<Parameters, Permutation> {
     pub(crate) fn absorb_node(&mut self, node: &Parameters::Node) {
-        self.absorber.absorb(node.as_ref());
+        self.absorber.absorb_lanes(node.as_ref());
     }
 
     pub(crate) fn finish(self) -> Parameters::Node {
@@ -124,6 +124,7 @@ mod tests {
     use super::{HashAddress, TweakableHasher};
     use crate::address::{ChainIndex, ChainStep, HypertreeAddress, KeypairIndex, LayerIndex, NodeHeight, NodeIndex, TreeIndex};
     use crate::native_keccak::NativeKeccak;
+    use crate::parameter_set::HashNode;
     use crate::public_key::PublicKey;
     use crate::shake_128s_simple::Shake128sSimple;
     use sha3::Shake256;
@@ -137,16 +138,16 @@ mod tests {
 
     struct HashingFixture {
         public_key: PublicKey<Shake128sSimple>,
-        left_node: [u8; 16],
-        right_node: [u8; 16],
+        left_node: [u64; 2],
+        right_node: [u64; 2],
     }
 
     impl HashingFixture {
         fn new() -> Result<Self, Box<dyn Error>> {
             Ok(Self {
                 public_key: PublicKey::from_bytes(&const_hex::decode(PUBLIC_KEY_HEX)?)?,
-                left_node: const_hex::decode_to_array(LEFT_NODE_HEX)?,
-                right_node: const_hex::decode_to_array(RIGHT_NODE_HEX)?,
+                left_node: HashNode::from_le_bytes(&const_hex::decode(LEFT_NODE_HEX)?),
+                right_node: HashNode::from_le_bytes(&const_hex::decode(RIGHT_NODE_HEX)?),
             })
         }
 
@@ -154,18 +155,20 @@ mod tests {
             TweakableHasher::new(&self.public_key, NativeKeccak::new())
         }
 
-        fn reference_hash(&self, address: &impl HashAddress, nodes: &[&[u8; 16]]) -> [u8; 16] {
+        fn reference_hash(&self, address: &impl HashAddress, nodes: &[&[u64; 2]]) -> [u64; 2] {
             let mut hasher = Shake256::default();
-            hasher.update(self.public_key.seed());
-            for lane in address.address_lanes() {
+            let input_lanes = self
+                .public_key
+                .seed()
+                .iter()
+                .chain(address.address_lanes())
+                .chain(nodes.iter().copied().flatten());
+            for lane in input_lanes {
                 hasher.update(&lane.to_le_bytes());
-            }
-            for node in nodes {
-                hasher.update(node.as_slice());
             }
             let mut digest = [0u8; 16];
             hasher.finalize_xof().read(&mut digest);
-            digest
+            HashNode::from_le_bytes(&digest)
         }
     }
 

@@ -1,6 +1,6 @@
 use crate::address::{ForsTreeAddress, NodeHeight, NodeIndex, TreeNodeAddress};
 use crate::keccak::KeccakPermutation;
-use crate::parameter_set::ParameterSet;
+use crate::parameter_set::{HashNode, ParameterSet};
 use crate::tweakable_hash::{NodePairAddress, TweakableHasher};
 use core::marker::PhantomData;
 
@@ -43,8 +43,7 @@ impl<'signature, Parameters: ParameterSet> AuthenticationPath<'signature, Parame
         let mut node = leaf;
         let mut node_index = leaf_index.value();
         for (sibling_bytes, height) in self.sibling_nodes.chunks_exact(Parameters::NODE_BYTE_LENGTH).zip(1u32..) {
-            let mut sibling = Parameters::Node::default();
-            sibling.as_mut().copy_from_slice(sibling_bytes);
+            let sibling = Parameters::Node::from_le_bytes(sibling_bytes);
             let node_is_right_child = node_index & 1 == 1;
             node_index >>= 1;
             address.set_node(NodeHeight::new(height), NodeIndex::new(node_index));
@@ -63,6 +62,7 @@ mod tests {
     use super::AuthenticationPath;
     use crate::address::{HypertreeAddress, LayerIndex, NodeHeight, NodeIndex, TreeIndex};
     use crate::native_keccak::NativeKeccak;
+    use crate::parameter_set::HashNode;
     use crate::public_key::PublicKey;
     use crate::shake_128s_simple::Shake128sSimple;
     use crate::tweakable_hash::TweakableHasher;
@@ -75,9 +75,9 @@ mod tests {
 
     struct PathFixture {
         hasher: TweakableHasher<Shake128sSimple, NativeKeccak>,
-        leaf: [u8; 16],
-        first_sibling: [u8; 16],
-        second_sibling: [u8; 16],
+        leaf: [u64; 2],
+        first_sibling: [u64; 2],
+        second_sibling: [u64; 2],
         siblings: [u8; 32],
     }
 
@@ -87,9 +87,9 @@ mod tests {
             let (first_sibling, second_sibling) = siblings.split_at(16);
             Ok(Self {
                 hasher: TweakableHasher::new(&PublicKey::from_bytes(&const_hex::decode(PUBLIC_KEY_HEX)?)?, NativeKeccak::new()),
-                leaf: const_hex::decode_to_array(LEAF_HEX)?,
-                first_sibling: first_sibling.try_into()?,
-                second_sibling: second_sibling.try_into()?,
+                leaf: HashNode::from_le_bytes(&const_hex::decode(LEAF_HEX)?),
+                first_sibling: HashNode::from_le_bytes(first_sibling),
+                second_sibling: HashNode::from_le_bytes(second_sibling),
                 siblings,
             })
         }

@@ -40,6 +40,13 @@ impl KeccakState {
         }
     }
 
+    pub(crate) fn copy_lanes_from(&self, rate_offset: RateOffset, output_lanes: &mut [u64]) {
+        let first_lane = rate_offset.byte_offset() / LANE_BYTE_LENGTH;
+        for (output_lane, lane) in output_lanes.iter_mut().zip(self.lanes.iter().skip(first_lane)) {
+            *output_lane = *lane;
+        }
+    }
+
     pub(crate) fn xor_shake_padding(&mut self, message_end: RateOffset) {
         self.xor_byte_into_lane(message_end.byte_offset(), SHAKE_DOMAIN_SEPARATION_BYTE);
         self.xor_byte_into_lane(RateOffset::LAST_BYTE.byte_offset(), FINAL_PADDING_BYTE);

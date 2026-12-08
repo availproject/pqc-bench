@@ -22,9 +22,9 @@ impl<Parameters: ParameterSet> MessageDigest<Parameters> {
         permutation: Permutation,
     ) -> Self {
         let mut absorber = Shake256Absorber::new(permutation);
-        absorber.absorb(randomizer.as_ref());
-        absorber.absorb(public_key.seed().as_ref());
-        absorber.absorb(public_key.root().as_ref());
+        absorber.absorb_lanes(randomizer.as_ref());
+        absorber.absorb_lanes(public_key.seed().as_ref());
+        absorber.absorb_lanes(public_key.root().as_ref());
         absorber.absorb(message);
         let mut digest_bytes = [0u8; MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH];
         let (used_digest_bytes, _) = digest_bytes.split_at_mut(Parameters::MESSAGE_DIGEST_BYTE_LENGTH);

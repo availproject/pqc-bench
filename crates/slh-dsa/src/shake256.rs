@@ -98,9 +98,9 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
         }
     }
 
-    pub(crate) fn finalize_into<Output: Default + AsMut<[u8]>>(self) -> Output {
+    pub(crate) fn finalize_into<Output: Default + AsMut<[u64]>>(self) -> Output {
         let mut output = Output::default();
-        self.finalize().squeeze(output.as_mut());
+        self.finalize().squeeze_lanes(output.as_mut());
         output
     }
 
@@ -113,6 +113,20 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
 }
 
 impl<Permutation: KeccakPermutation> Shake256Squeezer<Permutation> {
+    pub(crate) fn squeeze_lanes(&mut self, output_lanes: &mut [u64]) {
+        let output_byte_length = output_lanes.len() * LANE_BYTE_LENGTH;
+        if self.rate_offset.is_lane_aligned() && output_byte_length <= self.rate_offset.remaining_byte_count() {
+            self.state.copy_lanes_from(self.rate_offset, output_lanes);
+            self.rate_offset = self.rate_offset.advanced_by(output_byte_length);
+        } else {
+            for output_lane in output_lanes {
+                let mut lane_bytes = [0u8; LANE_BYTE_LENGTH];
+                self.squeeze(&mut lane_bytes);
+                *output_lane = u64::from_le_bytes(lane_bytes);
+            }
+        }
+    }
+
     pub fn squeeze(&mut self, output: &mut [u8]) {
         let mut unfilled = output;
         while !unfilled.is_empty() {
@@ -234,6 +248,25 @@ mod tests {
                 SqueezedOutput::from_sponge(&[prefix, &lane_bytes]),
                 "prefix {prefix_length}"
             );
+        }
+    }
+
+    #[test]
+    fn lane_squeeze_matches_byte_squeeze_at_aligned_unaligned_and_block_crossing_offsets() {
+        let input = PatternedInput::new();
+        let expected = SqueezedOutput::from_sha3(&input.bytes);
+        for skipped_length in [0, 3, 8, 125, 128, 133] {
+            let mut absorber = Shake256Absorber::new(NativeKeccak::new());
+            absorber.absorb(&input.bytes);
+            let mut squeezer = absorber.finalize();
+            let mut skipped = [0u8; 133];
+            let (skipped_part, _) = skipped.split_at_mut(skipped_length);
+            squeezer.squeeze(skipped_part);
+            let mut lanes = [0u64; 3];
+            squeezer.squeeze_lanes(&mut lanes);
+            let lane_bytes: std::vec::Vec<u8> = lanes.iter().flat_map(|lane| lane.to_le_bytes()).collect();
+            let expected_part = expected.bytes.get(skipped_length..skipped_length + 24);
+            assert_eq!(Some(lane_bytes.as_slice()), expected_part, "skipped {skipped_length}");
         }
     }
 }

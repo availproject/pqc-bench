@@ -1,6 +1,6 @@
 use crate::address::{ChainIndex, ChainStep, WotsHashAddress};
 use crate::keccak::KeccakPermutation;
-use crate::parameter_set::ParameterSet;
+use crate::parameter_set::{HashNode, ParameterSet};
 use crate::tweakable_hash::TweakableHasher;
 use core::marker::PhantomData;
 
@@ -27,7 +27,8 @@ impl<'node, Parameters: ParameterSet> WotsMessage<'node, Parameters> {
             .node
             .as_ref()
             .iter()
-            .flat_map(|byte| [u32::from(byte >> WINTERNITZ_DIGIT_BIT_LENGTH), u32::from(*byte) & WINTERNITZ_DIGIT_MASK]);
+            .flat_map(|lane| lane.to_le_bytes())
+            .flat_map(|byte| [u32::from(byte >> WINTERNITZ_DIGIT_BIT_LENGTH), u32::from(byte) & WINTERNITZ_DIGIT_MASK]);
         let checksum: u32 = message_digits.clone().map(|digit| WINTERNITZ_MAXIMUM_DIGIT - digit).sum();
         let checksum_digits = (0..Parameters::WOTS_CHECKSUM_CHAIN_COUNT)
             .rev()
@@ -54,8 +55,7 @@ impl<'signature, Parameters: ParameterSet> WotsSignature<'signature, Parameters>
         let chains = self.chain_nodes.chunks_exact(Parameters::NODE_BYTE_LENGTH).zip(message.chain_start_digits());
         for ((chain_node_bytes, start_digit), chain_index) in chains.zip(0u32..) {
             address.set_chain(ChainIndex::new(chain_index));
-            let mut chain_node = Parameters::Node::default();
-            chain_node.as_mut().copy_from_slice(chain_node_bytes);
+            let mut chain_node = Parameters::Node::from_le_bytes(chain_node_bytes);
             for step in start_digit..WINTERNITZ_MAXIMUM_DIGIT {
                 address.set_step(ChainStep::new(step));
                 chain_node = hasher.hash_node(&address, &chain_node);
@@ -69,19 +69,20 @@ impl<'signature, Parameters: ParameterSet> WotsSignature<'signature, Parameters>
 #[cfg(test)]
 mod tests {
     use super::WotsMessage;
+    use crate::parameter_set::HashNode;
     use crate::shake_128s_simple::Shake128sSimple;
     use std::boxed::Box;
     use std::error::Error;
     use std::vec::Vec;
 
     struct DigitExpectation {
-        message: [u8; 16],
+        message: [u64; 2],
     }
 
     impl DigitExpectation {
         fn new(message_hex: &str) -> Result<Self, Box<dyn Error>> {
             Ok(Self {
-                message: const_hex::decode_to_array(message_hex)?,
+                message: HashNode::from_le_bytes(&const_hex::decode(message_hex)?),
             })
         }
 

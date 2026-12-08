@@ -1,12 +1,12 @@
 use crate::parameter_set::ParameterSet;
 
-const SHAKE_128S_NODE_BYTE_LENGTH: usize = 16;
+const SHAKE_128S_NODE_LANE_COUNT: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shake128sSimple;
 
 impl ParameterSet for Shake128sSimple {
-    type Node = [u8; SHAKE_128S_NODE_BYTE_LENGTH];
+    type Node = [u64; SHAKE_128S_NODE_LANE_COUNT];
 
     const HYPERTREE_HEIGHT: usize = 63;
     const HYPERTREE_LAYER_COUNT: usize = 7;

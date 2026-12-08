@@ -1,6 +1,6 @@
 use crate::fors::ForsSignature;
 use crate::hypertree::HypertreeSignature;
-use crate::parameter_set::ParameterSet;
+use crate::parameter_set::{HashNode, ParameterSet};
 use core::fmt;
 
 pub struct Signature<'signature, Parameters: ParameterSet> {
@@ -23,8 +23,7 @@ impl<'signature, Parameters: ParameterSet> Signature<'signature, Parameters> {
         };
         let (randomizer_bytes, after_randomizer) = encoded.split_at_checked(Parameters::NODE_BYTE_LENGTH).ok_or(length_error)?;
         let (fors_bytes, hypertree_bytes) = after_randomizer.split_at_checked(Parameters::FORS_SIGNATURE_BYTE_LENGTH).ok_or(length_error)?;
-        let mut randomizer = Parameters::Node::default();
-        randomizer.as_mut().copy_from_slice(randomizer_bytes);
+        let randomizer = Parameters::Node::from_le_bytes(randomizer_bytes);
         Ok(Self {
             randomizer,
             fors: ForsSignature::new(fors_bytes).ok_or(length_error)?,

@@ -1,4 +1,4 @@
-use crate::parameter_set::ParameterSet;
+use crate::parameter_set::{HashNode, ParameterSet};
 use core::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,11 +23,10 @@ impl<Parameters: ParameterSet> PublicKey<Parameters> {
             return Err(length_error);
         }
         let (seed_bytes, root_bytes) = encoded.split_at(Parameters::NODE_BYTE_LENGTH);
-        let mut seed = Parameters::Node::default();
-        let mut root = Parameters::Node::default();
-        seed.as_mut().copy_from_slice(seed_bytes);
-        root.as_mut().copy_from_slice(root_bytes);
-        Ok(Self { seed, root })
+        Ok(Self {
+            seed: Parameters::Node::from_le_bytes(seed_bytes),
+            root: Parameters::Node::from_le_bytes(root_bytes),
+        })
     }
 
     pub(crate) fn seed(&self) -> &Parameters::Node {
@@ -54,6 +53,7 @@ impl core::error::Error for PublicKeyLengthError {}
 #[cfg(test)]
 mod tests {
     use super::PublicKey;
+    use crate::parameter_set::HashNode;
     use crate::shake_128s_simple::Shake128sSimple;
     use std::boxed::Box;
     use std::error::Error;
@@ -62,8 +62,14 @@ mod tests {
     fn public_key_splits_into_seed_then_root() -> Result<(), Box<dyn Error>> {
         let encoded = const_hex::decode_to_array::<_, 32>("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")?;
         let public_key = PublicKey::<Shake128sSimple>::from_bytes(&encoded)?;
-        assert_eq!(public_key.seed(), &const_hex::decode_to_array::<_, 16>("000102030405060708090a0b0c0d0e0f")?);
-        assert_eq!(public_key.root(), &const_hex::decode_to_array::<_, 16>("101112131415161718191a1b1c1d1e1f")?);
+        assert_eq!(
+            public_key.seed(),
+            &<[u64; 2]>::from_le_bytes(&const_hex::decode("000102030405060708090a0b0c0d0e0f")?)
+        );
+        assert_eq!(
+            public_key.root(),
+            &<[u64; 2]>::from_le_bytes(&const_hex::decode("101112131415161718191a1b1c1d1e1f")?)
+        );
         Ok(())
     }
 
