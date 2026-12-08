@@ -1,8 +1,8 @@
 use crate::keccak::{KeccakPermutation, KeccakState};
 
 const SHAKE256_RATE_BYTE_LENGTH: usize = 136;
-const SHAKE_DOMAIN_SEPARATION_BYTE: u8 = 0x1f;
-const FINAL_PADDING_BYTE: u8 = 0x80;
+pub(crate) const SHAKE_DOMAIN_SEPARATION_BYTE: u8 = 0x1f;
+pub(crate) const FINAL_PADDING_BYTE: u8 = 0x80;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct RateOffset {
@@ -10,7 +10,7 @@ pub(crate) struct RateOffset {
 }
 
 impl RateOffset {
-    const LAST_BYTE: Self = Self {
+    pub(crate) const LAST_BYTE: Self = Self {
         byte_offset: SHAKE256_RATE_BYTE_LENGTH - 1,
     };
 
@@ -72,8 +72,7 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
     #[must_use]
     pub fn finalize(mut self) -> Shake256Squeezer<Permutation> {
         self.permute_when_block_is_full();
-        self.state.xor_bytes_at(self.rate_offset, &[SHAKE_DOMAIN_SEPARATION_BYTE]);
-        self.state.xor_bytes_at(RateOffset::LAST_BYTE, &[FINAL_PADDING_BYTE]);
+        self.state.xor_shake_padding(self.rate_offset);
         self.permutation.permute(&mut self.state);
         Shake256Squeezer {
             state: self.state,
