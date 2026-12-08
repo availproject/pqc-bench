@@ -7,6 +7,7 @@ const PUBLIC_KEY_NODE_COUNT: usize = 2;
 const RANDOMIZER_NODE_COUNT: usize = 1;
 const MAXIMUM_TREE_INDEX_BIT_LENGTH: usize = 64;
 const MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH: usize = 32;
+pub(crate) const MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH: usize = 64;
 
 pub trait ParameterSet {
     type Node: Copy + Default + Eq + AsRef<[u8]> + AsMut<[u8]>;
@@ -49,5 +50,6 @@ pub trait ParameterSet {
         assert!(Self::TREE_INDEX_BIT_LENGTH <= MAXIMUM_TREE_INDEX_BIT_LENGTH);
         assert!(Self::XMSS_TREE_HEIGHT < MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH);
         assert!(Self::FORS_TREE_HEIGHT < MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH);
+        assert!(Self::MESSAGE_DIGEST_BYTE_LENGTH <= MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH);
     };
 }

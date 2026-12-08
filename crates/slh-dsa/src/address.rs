@@ -67,10 +67,6 @@ impl TreeIndex {
         let leaf = KeypairIndex(u32::from_le_bytes([leaf_byte_0, leaf_byte_1, leaf_byte_2, leaf_byte_3]));
         (Self(self.0 >> leaf_bit_length), leaf)
     }
-
-    pub(crate) fn value(self) -> u64 {
-        self.0
-    }
 }
 
 impl KeypairIndex {
