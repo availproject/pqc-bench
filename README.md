@@ -1,7 +1,9 @@
 # slh-dsa.zk
 
 > [!IMPORTANT]
-> **SLH-DSA-SHAKE-128s verification, [proved on the Succinct Prover Network](https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278) for 0.05 USD.**
+> **SLH-DSA-SHAKE-128s verification, proved on the Succinct Prover Network for 0.05 USD.**
+>
+> 🔗 https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278
 >
 > | Input | Cycles | Prover gas | Proof time | Cost |
 > | :-- | --: | --: | --: | --: |
