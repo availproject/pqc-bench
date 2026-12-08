@@ -7,6 +7,8 @@ pub enum Sp1HostError {
     Setup { reason: String },
     Proving { reason: String },
     ProofVerification { reason: String },
+    NetworkProofRequest { reason: String },
+    NetworkProofFulfillment { request_id: String, reason: String },
     PublicValues(PublicValuesDecodingError),
 }
 
@@ -17,6 +19,10 @@ impl fmt::Display for Sp1HostError {
             Self::Setup { reason } => write!(formatter, "SP1 proving key setup failed: {reason}"),
             Self::Proving { reason } => write!(formatter, "SP1 proving failed: {reason}"),
             Self::ProofVerification { reason } => write!(formatter, "SP1 proof verification failed: {reason}"),
+            Self::NetworkProofRequest { reason } => write!(formatter, "SP1 prover network refused the proof request: {reason}"),
+            Self::NetworkProofFulfillment { request_id, reason } => {
+                write!(formatter, "SP1 prover network did not fulfill proof request {request_id}: {reason}")
+            }
             Self::PublicValues(source) => write!(formatter, "SP1 guest committed malformed public values: {source}"),
         }
     }

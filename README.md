@@ -1,9 +1,26 @@
 # slh-dsa.zk
 
+> [!IMPORTANT]
+> **SLH-DSA-SHAKE-128s signature verification, proved on the Succinct Prover Network for 0.05 USD.**
+>
+> 🔗 <https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278>
+>
+> | Input | Cycles | Prover gas | Proof time | Cost |
+> | :-- | --: | --: | --: | --: |
+> | [ACVP case 337](kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
+
+> [!NOTE]
+>
+> - **Input:** public key 32 B, message 6408 B, context 141 B, signature 7856 B.
+> - **Proof:** compressed STARK on SP1, with the verdict "accepted".
+> - **Cost:** [base fee + PGU × price per PGU](https://docs.succinct.xyz/docs/sp1/prover-network/faq) = 0.455373 + 4165390 × 0.37 × 10⁻⁹ = 0.4569 PROVE.
+> - **USD:** at [0.108795 USD per PROVE](https://www.coingecko.com/en/coins/succinct) on 2026-12-08 11:16 UTC.
+> - **Reproduce:** see [Proving on the Succinct Prover Network](#proving-on-the-succinct-prover-network).
+
 ## Overview
 
 This repository implements FIPS 205 (SLH-DSA) signature verification as a zkVM guest program.
-It implements only these verify functions:
+It implements only these two interfaces:
 
 1. `slh_verify`, the pure SLH-DSA verify function of the external interface, with a context string.
 2. `slh_verify_internal`, the verify function of the internal interface.
@@ -14,21 +31,10 @@ The supported parameter set is SLH-DSA-SHAKE-128s.
 The supported zkVM is SP1 v6.10.0, with compressed STARK proofs.
 
 The implementation passes the NIST ACVP signature verification vectors for SLH-DSA-SHAKE-128s, for the internal interface and for pure SLH-DSA.
-`kats/README.md` gives the source of these vectors.
+`kats/README.md` records the source of these vectors for sake of reproduction.
 The tests check these vectors natively, and they check the pure SLH-DSA vectors inside the SP1 executor.
 
-The repository has these parts:
-
-| Path | Crate | Purpose |
-| --- | --- | --- |
-| `crates/slh-dsa` | `slh-dsa` | Generic `no_std` SLH-DSA verification over a `ParameterSet` trait and a `KeccakPermutation` trait. |
-| `crates/circuit` | `slh-dsa-circuit` | zkVM-agnostic guest logic: the verification request, the verdict, and the public values encoding. |
-| `crates/kat` | `slh-dsa-kat` | Parser for the NIST ACVP vectors in `kats/`. |
-| `zkvms/sp1/guest` | `slh-dsa-sp1-guest` | SP1 guest library and one guest binary for each parameter set. |
-| `zkvms/sp1/host` | `slh-dsa-sp1-host` | SP1 host that builds the guest, executes it, and proves it. |
-| `kats` | none | NIST ACVP signature verification vectors, with only the fields that verify uses. |
-
-The SP1 guest reads four byte vectors from its input: the public key, the message, the context string, and the signature.
+The SP1 guest reads four byte-vectors from its input: the public key, the message, the context string, and the signature.
 The guest verifies the signature with the FIPS 205 pure SLH-DSA verify function, `slh_verify`.
 The guest commits these public values:
 
@@ -68,8 +74,9 @@ bash sp1up --version v6.10.0
 
 The `Makefile` adds `$HOME/.sp1/bin` to `PATH`.
 
-The recipe `make lint` also needs the local `rust-standards-check` tool.
-The recipe `make clippy` does not need it.
+> [!NOTE]
+> The recipe `make lint` also needs the local `rust-standards-check` tool.
+> External contributors are advised to ignore it for now.
 
 The CUDA proving benchmark needs a machine with an NVIDIA GPU and a CUDA installation that SP1 v6.10.0 supports.
 
@@ -81,16 +88,10 @@ Run all tests with this command:
 make test
 ```
 
-This recipe runs these tests:
-
-1. The unit tests of each crate.
-2. The ACVP test in `crates/slh-dsa/tests`, which checks all 28 vectors natively.
-3. The SP1 execution tests in `zkvms/sp1/host/tests`, which execute the guest for the 14 pure SLH-DSA vectors.
-
 Each test checks that a vector gives the verdict that ACVP expects.
 Most ACVP vectors have a changed signature, a changed message, or a signature with a wrong length, and these vectors must not verify.
 
-The SP1 execution tests only execute the guest.
+The SP1 execution tests only execute the guest program.
 They do not make proofs.
 
 Use these recipes for the other checks:
@@ -103,6 +104,7 @@ Use these recipes for the other checks:
 | `make lint` | Run `make clippy`, then the local `rust-standards-check` tool. |
 | `make test-sp1` | Run only the SP1 execution tests. |
 | `make check-sp1-cuda` | Type-check the SP1 host with the CUDA proving backend. |
+| `make check-sp1-network` | Type-check the SP1 host with the prover network backend. |
 | `make sp1-guest` | Compile the SP1 guest program with the SP1 toolchain. |
 
 Run `make help` to see all recipes.
@@ -120,9 +122,6 @@ make bench-sp1-execution
 This benchmark only executes the guest, so you can run it on any machine.
 It prints the instruction count, the syscall count, and the prover gas.
 
-The ACVP file has two such vectors, with messages of 6408 bytes and 6810 bytes.
-The current result for SLH-DSA-SHAKE-128s is:
-
 | Metric | Minimum | Median | Maximum |
 | --- | ---: | ---: | ---: |
 | Instructions | 1348568 | 1358839 | 1358839 |
@@ -139,10 +138,7 @@ make bench-sp1-prove-cuda
 ```
 
 Do not run these benchmarks on a machine with little memory.
-SP1 proving needs a large amount of memory.
-
-This result is from an earlier version of this repository.
-That version implemented SPHINCS+ round 3.1, and the benchmark used a message of 33 bytes.
+SP1 proving needs atleast 16GiB memory.
 
 ```bash
 # CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
@@ -151,9 +147,28 @@ sp1/prove_compressed/shake_128s_simple
                         time:   [94.124 s 94.776 s 95.459 s]
 ```
 
-These benchmarks use Criterion.
-They prove the verification of the first pure SLH-DSA vector that must verify.
-A plain `cargo bench` does not run them, because they need the `proving` feature.
+### Proving on the Succinct Prover Network
+
+The example `prove_on_spn` sends one compressed proof request to the Succinct Prover Network (SPN).
+It uses the mainnet auction network, and it proves the verification of the first pure SLH-DSA vector that must verify.
+
+Before you run the example, deposit enough PROVE in the requester account on the network.
+Load the private key as an environment variable.
+For example, do following.
+
+```bash
+mkdir -p ~/.config/succinct
+install -m 600 /dev/null ~/.config/succinct/network.env
+```
+
+Open `~/.config/succinct/network.env` in an editor and add the line `export NETWORK_PRIVATE_KEY=0x...` with your key.
+
+Run the example with these commands:
+
+```bash
+source ~/.config/succinct/network.env
+make prove-sp1-spn
+```
 
 ## Usage
 
@@ -168,13 +183,9 @@ slh-dsa-sp1-guest = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git" }
 sp1-zkvm = "=6.10.0"
 ```
 
-Cargo finds each crate in the repository by its package name.
-Add `rev = "<commit>"` or `tag = "<tag>"` to both dependencies to pin one version.
-Disable the default features of `slh-dsa`, because the guest does not need the `native-keccak` feature.
-
 The last argument of `verify` is the Keccak permutation for SHAKE256.
 In the guest, use `Sp1Keccak`.
-It runs each permutation in the SP1 Keccak precompile, which costs much less to prove than Keccak in RISC-V instructions.
+It runs each permutation in the SP1 Keccak precompile, which costs much less to prove than Keccak implemented using RISC-V instructions.
 
 ```rust
 #![no_main]

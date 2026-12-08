@@ -9,6 +9,7 @@ publish.workspace = true
 
 [features]
 cuda = ["sp1-sdk/cuda"]
+network = ["sp1-sdk/network"]
 proving = []
 
 [dependencies]
@@ -31,6 +32,10 @@ harness = false
 name = "proving_time"
 harness = false
 required-features = ["proving"]
+
+[[example]]
+name = "prove_on_spn"
+required-features = ["network"]
 
 [lints]
 workspace = true
