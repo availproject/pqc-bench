@@ -10,6 +10,7 @@ authors = ["Anjan Roy"]
 publish = false
 
 [workspace.dependencies]
+const-hex = { version = "=1.20.0", default-features = false }
 keccak = { version = "=0.2.2", default-features = false }
 sha3 = { version = "=0.10.8", default-features = false }
 

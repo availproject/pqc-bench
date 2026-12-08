@@ -1,5 +1,8 @@
 #![no_std]
 
+#[cfg(test)]
+extern crate std;
+
 mod address;
 mod keccak;
 #[cfg(feature = "native-keccak")]

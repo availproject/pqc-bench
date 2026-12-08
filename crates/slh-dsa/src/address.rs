@@ -288,51 +288,48 @@ impl ForsRootsAddress {
 #[cfg(test)]
 mod tests {
     use super::{ChainIndex, ChainStep, HypertreeAddress, KeypairIndex, LayerIndex, NodeHeight, NodeIndex, TreeIndex};
+    use std::boxed::Box;
+    use std::error::Error;
 
     const LAYER: u32 = 0x0a0b_0c0d;
     const TREE: u64 = 0x0102_0304_0506_0708;
     const KEYPAIR: u32 = 0x1112_1314;
 
     #[test]
-    fn wots_hash_address_encodes_every_word_in_big_endian_order() {
+    fn wots_hash_address_encodes_every_word_in_big_endian_order() -> Result<(), Box<dyn Error>> {
         let mut address = HypertreeAddress::new(LayerIndex::new(LAYER), TreeIndex::new(TREE)).wots_hash(KeypairIndex::new(KEYPAIR));
         address.set_chain(ChainIndex::new(0x2122_2324));
         address.set_step(ChainStep::new(0x3132_3334));
-        let expected: [u8; 32] = [
-            0x0a, 0x0b, 0x0c, 0x0d, 0, 0, 0, 0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0, 0, 0, 0, 0x11, 0x12, 0x13, 0x14, 0x21, 0x22, 0x23, 0x24,
-            0x31, 0x32, 0x33, 0x34,
-        ];
+        let expected: [u8; 32] = const_hex::decode_to_array("0a0b0c0d00000000010203040506070800000000111213142122232431323334")?;
         assert_eq!(address.as_bytes(), expected);
+        Ok(())
     }
 
     #[test]
-    fn wots_public_key_address_keeps_keypair_and_clears_chain_and_step() {
+    fn wots_public_key_address_keeps_keypair_and_clears_chain_and_step() -> Result<(), Box<dyn Error>> {
         let mut address = HypertreeAddress::new(LayerIndex::new(LAYER), TreeIndex::new(TREE)).wots_hash(KeypairIndex::new(KEYPAIR));
         address.set_chain(ChainIndex::new(7));
         address.set_step(ChainStep::new(9));
-        let expected: [u8; 32] = [
-            0x0a, 0x0b, 0x0c, 0x0d, 0, 0, 0, 0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0, 0, 0, 1, 0x11, 0x12, 0x13, 0x14, 0, 0, 0, 0, 0, 0, 0, 0,
-        ];
+        let expected: [u8; 32] = const_hex::decode_to_array("0a0b0c0d00000000010203040506070800000001111213140000000000000000")?;
         assert_eq!(address.public_key_address().as_bytes(), expected);
+        Ok(())
     }
 
     #[test]
-    fn tree_node_address_has_empty_keypair_word() {
+    fn tree_node_address_has_empty_keypair_word() -> Result<(), Box<dyn Error>> {
         let mut address = HypertreeAddress::new(LayerIndex::new(LAYER), TreeIndex::new(TREE)).tree_node();
         address.set_node(NodeHeight::new(3), NodeIndex::new(5));
-        let expected: [u8; 32] = [
-            0x0a, 0x0b, 0x0c, 0x0d, 0, 0, 0, 0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 5,
-        ];
+        let expected: [u8; 32] = const_hex::decode_to_array("0a0b0c0d00000000010203040506070800000002000000000000000300000005")?;
         assert_eq!(address.as_bytes(), expected);
+        Ok(())
     }
 
     #[test]
-    fn fors_roots_address_keeps_keypair_and_clears_node_words() {
+    fn fors_roots_address_keeps_keypair_and_clears_node_words() -> Result<(), Box<dyn Error>> {
         let mut address = HypertreeAddress::new(LayerIndex::BOTTOM, TreeIndex::new(TREE)).fors_tree(KeypairIndex::new(KEYPAIR));
         address.set_node(NodeHeight::new(12), NodeIndex::new(40_000));
-        let expected: [u8; 32] = [
-            0, 0, 0, 0, 0, 0, 0, 0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0, 0, 0, 4, 0x11, 0x12, 0x13, 0x14, 0, 0, 0, 0, 0, 0, 0, 0,
-        ];
+        let expected: [u8; 32] = const_hex::decode_to_array("0000000000000000010203040506070800000004111213140000000000000000")?;
         assert_eq!(address.roots_address().as_bytes(), expected);
+        Ok(())
     }
 }
