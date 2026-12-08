@@ -12,6 +12,7 @@ mod public_key;
 mod shake256;
 mod shake_128s_simple;
 mod tweakable_hash;
+mod wots;
 
 pub use keccak::{KECCAK_LANE_COUNT, KeccakPermutation, KeccakState};
 #[cfg(feature = "native-keccak")]
