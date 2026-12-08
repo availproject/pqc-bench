@@ -5,6 +5,7 @@ extern crate std;
 
 mod address;
 mod authentication_path;
+mod hypertree;
 mod keccak;
 #[cfg(feature = "native-keccak")]
 mod native_keccak;

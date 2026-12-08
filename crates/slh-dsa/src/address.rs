@@ -1,3 +1,5 @@
+use crate::parameter_set::ParameterSet;
+
 const ADDRESS_WORD_COUNT: usize = 8;
 const WORD_BYTE_LENGTH: usize = 4;
 const EMPTY_WORD: [u8; WORD_BYTE_LENGTH] = [0; WORD_BYTE_LENGTH];
@@ -56,6 +58,14 @@ impl LayerIndex {
 impl TreeIndex {
     pub(crate) fn new(tree: u64) -> Self {
         Self(tree)
+    }
+
+    pub(crate) fn split_into_parent_and_leaf<Parameters: ParameterSet>(self) -> (Self, KeypairIndex) {
+        let leaf_bit_length = Parameters::XMSS_TREE_HEIGHT;
+        let leaf_mask = (1u64 << leaf_bit_length) - 1;
+        let [leaf_byte_0, leaf_byte_1, leaf_byte_2, leaf_byte_3, _, _, _, _] = (self.0 & leaf_mask).to_le_bytes();
+        let leaf = KeypairIndex(u32::from_le_bytes([leaf_byte_0, leaf_byte_1, leaf_byte_2, leaf_byte_3]));
+        (Self(self.0 >> leaf_bit_length), leaf)
     }
 
     pub(crate) fn value(self) -> u64 {
@@ -288,12 +298,20 @@ impl ForsRootsAddress {
 #[cfg(test)]
 mod tests {
     use super::{ChainIndex, ChainStep, HypertreeAddress, KeypairIndex, LayerIndex, NodeHeight, NodeIndex, TreeIndex};
+    use crate::shake_128s_simple::Shake128sSimple;
     use std::boxed::Box;
     use std::error::Error;
 
     const LAYER: u32 = 0x0a0b_0c0d;
     const TREE: u64 = 0x0102_0304_0506_0708;
     const KEYPAIR: u32 = 0x1112_1314;
+
+    #[test]
+    fn tree_index_splits_into_high_bits_parent_and_low_bits_leaf() {
+        let (parent, leaf) = TreeIndex::new(0b1011_0110_1110).split_into_parent_and_leaf::<Shake128sSimple>();
+        assert_eq!(parent, TreeIndex::new(0b101));
+        assert_eq!(leaf, KeypairIndex::new(0b1_0110_1110));
+    }
 
     #[test]
     fn wots_hash_address_encodes_every_word_in_big_endian_order() -> Result<(), Box<dyn Error>> {
