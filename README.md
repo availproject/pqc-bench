@@ -103,6 +103,7 @@ Use these recipes for the other checks:
 | `make lint` | Run `make clippy`, then the local `rust-standards-check` tool. |
 | `make test-sp1` | Run only the SP1 execution tests. |
 | `make check-sp1-cuda` | Type-check the SP1 host with the CUDA proving backend. |
+| `make check-sp1-network` | Type-check the SP1 host with the prover network backend. |
 | `make sp1-guest` | Compile the SP1 guest program with the SP1 toolchain. |
 
 Run `make help` to see all recipes.
@@ -154,6 +155,44 @@ sp1/prove_compressed/shake_128s_simple
 These benchmarks use Criterion.
 They prove the verification of the first pure SLH-DSA vector that must verify.
 A plain `cargo bench` does not run them, because they need the `proving` feature.
+
+### Proving on the Succinct Prover Network
+
+The example `prove_on_spn` sends one compressed proof request to the Succinct Prover Network (SPN).
+It uses the mainnet auction network, and it proves the verification of the first pure SLH-DSA vector that must verify.
+
+The example does these steps:
+
+1. It reads the private key of the requester account from the environment variable `NETWORK_PRIVATE_KEY`.
+   If the variable is not set, is empty, or is not a valid key, the example stops before it connects to the network.
+2. It prints the requester address and the KAT test case.
+3. It sends the proof request one time.
+4. It prints the request ID and the link to the request on the SPN explorer.
+5. It waits for the proof, verifies the proof locally, and prints the verdict.
+
+Before you run the example, deposit enough PROVE in the requester account on the network.
+On 2026-12-08, one compressed proof cost approximately 0.47 PROVE, and almost all of this was the base fee.
+
+Do not put the private key in a file in this repository.
+A key in the repository can be committed and published by mistake.
+
+Keep the key in a file outside the repository that only you can read:
+
+```bash
+mkdir -p ~/.config/succinct
+install -m 600 /dev/null ~/.config/succinct/network.env
+```
+
+Open `~/.config/succinct/network.env` in an editor and add the line `export NETWORK_PRIVATE_KEY=0x...` with your key.
+
+Run the example with these commands:
+
+```bash
+source ~/.config/succinct/network.env
+make prove-sp1-spn
+```
+
+Set `RUST_LOG=info` to also see the progress messages of the SP1 SDK.
 
 ## Usage
 
