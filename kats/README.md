@@ -34,7 +34,3 @@ The fields are these:
 | `signature` | The signature in hex. |
 | `test_passed` | `true` when the signature must verify, and `false` when it must not verify. |
 | `reason` | The ACVP text that tells why the signature verifies or does not verify. |
-
-## SPHINCS+-SHAKE-128s-simple
-
-The file `sphincs-shake-128s-simple.kat` has the known answer test vectors of the SPHINCS+ round 3.1 reference implementation.
