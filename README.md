@@ -124,45 +124,61 @@ A plain `cargo bench` does not run them, because they need the `proving` feature
 
 ## Usage
 
-### Verify a signature natively
+Use the `slh-dsa` crate and the `slh-dsa-sp1-guest` crate to verify a signature inside your own SP1 guest program.
 
-Use the `slh-dsa` crate with its default `native-keccak` feature:
+Add these dependencies to the `Cargo.toml` file of your SP1 guest program:
+
+```toml
+[dependencies]
+slh-dsa = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git", default-features = false }
+slh-dsa-sp1-guest = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git" }
+sp1-zkvm = "=6.10.0"
+```
+
+Cargo finds each crate in the repository by its package name.
+Add `rev = "<commit>"` or `tag = "<tag>"` to both dependencies to pin one version.
+Disable the default features of `slh-dsa`, because the guest does not need the `native-keccak` feature.
+
+The last argument of `verify` is the Keccak permutation for SHAKE256.
+In the guest, use `Sp1Keccak`.
+It runs each permutation in the SP1 Keccak precompile, which costs much less to prove than Keccak in RISC-V instructions.
 
 ```rust
-use slh_dsa::{NativeKeccak, PublicKey, Shake128sSimple, Signature};
+#![no_main]
 
-fn signature_is_valid(public_key_bytes: &[u8], message: &[u8], signature_bytes: &[u8]) -> Result<bool, Box<dyn std::error::Error>> {
-    let public_key = PublicKey::<Shake128sSimple>::from_bytes(public_key_bytes)?;
-    let signature = Signature::<Shake128sSimple>::from_bytes(signature_bytes)?;
-    Ok(public_key.verify(message, &signature, NativeKeccak::new()))
+use slh_dsa::{PublicKey, Shake128sSimple, Signature};
+use slh_dsa_sp1_guest::Sp1Keccak;
+
+sp1_zkvm::entrypoint!(main);
+
+fn main() {
+    let public_key_bytes = sp1_zkvm::io::read_vec();
+    let message = sp1_zkvm::io::read_vec();
+    let signature_bytes = sp1_zkvm::io::read_vec();
+
+    let public_key = PublicKey::<Shake128sSimple>::from_bytes(&public_key_bytes);
+    let signature = Signature::<Shake128sSimple>::from_bytes(&signature_bytes);
+    let is_valid = match (public_key, signature) {
+        (Ok(public_key), Ok(signature)) => public_key.verify(&message, &signature, Sp1Keccak),
+        (Err(_), _) | (_, Err(_)) => false,
+    };
+
+    sp1_zkvm::io::commit(&is_valid);
+    sp1_zkvm::io::commit_slice(&public_key_bytes);
+    sp1_zkvm::io::commit_slice(&message);
 }
 ```
 
-### Execute and prove verification in SP1
+`from_bytes` returns an error when the public key or the signature has a wrong length.
+The guest commits the public key and the message, so the proof shows which inputs the result is for.
 
-Use the `slh-dsa-sp1-host` crate.
-Its build script compiles the guest program.
+On the host, write the three byte vectors in the same order as the guest reads them:
 
 ```rust
-use slh_dsa::Shake128sSimple;
-use slh_dsa_circuit::{Verdict, VerificationRequest};
-use slh_dsa_sp1_host::{Sp1Executor, Sp1Prover};
+use sp1_sdk::SP1Stdin;
 
-fn execute_and_prove(public_key: Vec<u8>, message: Vec<u8>, signature: Vec<u8>) -> Result<(), Box<dyn std::error::Error>> {
-    let request = VerificationRequest::new(public_key, message, signature);
-
-    let execution = Sp1Executor::<Shake128sSimple>::new().execute(&request)?;
-    assert_eq!(execution.claim().verdict(), Verdict::Accepted);
-    println!("instructions: {}", execution.instruction_count());
-
-    let prover = Sp1Prover::<Shake128sSimple>::new()?;
-    let proof = prover.prove(&request)?;
-    let claim = prover.verify(&proof)?;
-    assert_eq!(claim.verdict(), Verdict::Accepted);
-    Ok(())
-}
+let mut stdin = SP1Stdin::new();
+stdin.write_vec(public_key_bytes);
+stdin.write_vec(message);
+stdin.write_vec(signature_bytes);
 ```
-
-`Sp1Executor` only executes the guest.
-`Sp1Prover` makes and verifies compressed STARK proofs.
-It uses the CPU prover by default, and the CUDA prover when you enable the `cuda` feature of `slh-dsa-sp1-host`.
