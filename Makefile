@@ -24,7 +24,7 @@ fmt-check: ## Check the format of all Rust code
 	cargo fmt --all -- --check
 
 .PHONY: lint
-lint: ## Run the local rust-standards checker and strict clippy (local only, not in CI)
+lint: clippy ## Run the local rust-standards checker and strict clippy (local only, not in CI)
 	rust-standards-check check-all .
 
 .PHONY: clippy
