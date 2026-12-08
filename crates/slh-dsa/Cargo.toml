@@ -15,7 +15,8 @@ native-keccak = ["dep:keccak"]
 keccak = { workspace = true, optional = true }
 
 [dev-dependencies]
-const-hex = { workspace = true, features = ["core-error", "std"] }
+slh-dsa-kat = { workspace = true }
+const-hex = { workspace = true, features = ["core-error", "alloc"] }
 sha3 = { workspace = true }
 
 [lints]

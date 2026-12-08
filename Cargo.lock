@@ -260,6 +260,14 @@ dependencies = [
  "const-hex",
  "keccak 0.2.2",
  "sha3",
+ "slh-dsa-kat",
+]
+
+[[package]]
+name = "slh-dsa-kat"
+version = "0.1.0"
+dependencies = [
+ "const-hex",
 ]
 
 [[package]]

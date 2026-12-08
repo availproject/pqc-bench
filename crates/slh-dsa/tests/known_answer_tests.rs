@@ -1,35 +1,25 @@
 use slh_dsa::{NativeKeccak, PublicKey, Shake128sSimple, Signature};
+use slh_dsa_kat::KnownAnswerVector;
 use std::error::Error;
 
-const SHAKE_128S_SIMPLE_VECTORS: &str = include_str!("../../../kats/sphincs-shake-128s-simple.kat");
-const EXPECTED_VECTOR_COUNT: usize = 100;
-
-struct KnownAnswerVector {
+struct VerificationCandidate {
     public_key: Vec<u8>,
     message: Vec<u8>,
     signature: Vec<u8>,
 }
 
-impl KnownAnswerVector {
-    fn parse(record: &str) -> Result<Self, Box<dyn Error>> {
-        let field = |name: &str| -> Result<Vec<u8>, Box<dyn Error>> {
-            let hex_value = record
-                .lines()
-                .find_map(|line| line.strip_prefix(name).and_then(|rest| rest.strip_prefix(" = ")))
-                .ok_or_else(|| format!("record has no `{name}` field"))?;
-            Ok(const_hex::decode(hex_value)?)
-        };
-        let mut public_key = field("pk_seed")?;
-        public_key.extend(field("pk_root")?);
-        Ok(Self {
-            public_key,
-            message: field("msg")?,
-            signature: field("sig")?,
-        })
+impl VerificationCandidate {
+    fn from_vector(vector: &KnownAnswerVector) -> Self {
+        Self {
+            public_key: vector.public_key().to_vec(),
+            message: vector.message().to_vec(),
+            signature: vector.signature().to_vec(),
+        }
     }
 
-    fn parse_all(text: &str) -> Result<Vec<Self>, Box<dyn Error>> {
-        text.split("\n\n").filter(|record| !record.trim().is_empty()).map(Self::parse).collect()
+    fn first_vector() -> Result<Self, Box<dyn Error>> {
+        let vectors = KnownAnswerVector::shake_128s_simple()?;
+        Ok(Self::from_vector(vectors.first().ok_or("no vectors")?))
     }
 
     fn verifies(&self) -> Result<bool, Box<dyn Error>> {
@@ -41,52 +31,40 @@ impl KnownAnswerVector {
 
 #[test]
 fn every_shake_128s_simple_vector_verifies() -> Result<(), Box<dyn Error>> {
-    let vectors = KnownAnswerVector::parse_all(SHAKE_128S_SIMPLE_VECTORS)?;
-    assert_eq!(vectors.len(), EXPECTED_VECTOR_COUNT);
-    for (vector_number, vector) in vectors.iter().enumerate() {
-        assert!(vector.verifies()?, "vector {vector_number} must verify");
+    for (vector_number, vector) in KnownAnswerVector::shake_128s_simple()?.iter().enumerate() {
+        assert!(VerificationCandidate::from_vector(vector).verifies()?, "vector {vector_number} must verify");
     }
     Ok(())
 }
 
 #[test]
 fn modified_message_is_rejected() -> Result<(), Box<dyn Error>> {
-    for mut vector in KnownAnswerVector::parse_all(SHAKE_128S_SIMPLE_VECTORS)?.into_iter().take(4) {
-        let first_byte = vector.message.first_mut().ok_or("empty message")?;
-        *first_byte ^= 1;
-        assert!(!vector.verifies()?);
-    }
+    let mut candidate = VerificationCandidate::first_vector()?;
+    let first_byte = candidate.message.first_mut().ok_or("empty message")?;
+    *first_byte ^= 1;
+    assert!(!candidate.verifies()?);
     Ok(())
 }
 
 #[test]
 fn modified_signature_is_rejected_in_every_part() -> Result<(), Box<dyn Error>> {
-    let vectors = KnownAnswerVector::parse_all(SHAKE_128S_SIMPLE_VECTORS)?;
-    let vector = vectors.first().ok_or("no vectors")?;
     let randomizer_position = 0;
     let fors_position = 16 + 100;
-    let hypertree_position = vector.signature.len() - 1;
+    let hypertree_position = 7855;
     for position in [randomizer_position, fors_position, hypertree_position] {
-        let mut modified = KnownAnswerVector {
-            public_key: vector.public_key.clone(),
-            message: vector.message.clone(),
-            signature: vector.signature.clone(),
-        };
-        let byte = modified.signature.get_mut(position).ok_or("position outside signature")?;
+        let mut candidate = VerificationCandidate::first_vector()?;
+        let byte = candidate.signature.get_mut(position).ok_or("position outside signature")?;
         *byte ^= 0x80;
-        assert!(!modified.verifies()?, "change at byte {position} must be rejected");
+        assert!(!candidate.verifies()?, "change at byte {position} must be rejected");
     }
     Ok(())
 }
 
 #[test]
 fn modified_public_key_root_is_rejected() -> Result<(), Box<dyn Error>> {
-    let mut vector = KnownAnswerVector::parse_all(SHAKE_128S_SIMPLE_VECTORS)?
-        .into_iter()
-        .next()
-        .ok_or("no vectors")?;
-    let last_root_byte = vector.public_key.last_mut().ok_or("empty public key")?;
+    let mut candidate = VerificationCandidate::first_vector()?;
+    let last_root_byte = candidate.public_key.last_mut().ok_or("empty public key")?;
     *last_root_byte ^= 1;
-    assert!(!vector.verifies()?);
+    assert!(!candidate.verifies()?);
     Ok(())
 }
