@@ -39,7 +39,6 @@ jobs:
       - uses: ./.github/actions/setup-sp1
         with:
           sp1-version: ${{ env.SP1_VERSION }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: make clippy
 
   test:
@@ -54,5 +53,4 @@ jobs:
       - uses: ./.github/actions/setup-sp1
         with:
           sp1-version: ${{ env.SP1_VERSION }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: make test
