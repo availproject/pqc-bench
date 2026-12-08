@@ -28,7 +28,7 @@ lint: clippy ## Run the local rust-standards checker and strict clippy (local on
 	rust-standards-check check-all .
 
 .PHONY: clippy
-clippy: ## Run strict clippy with the workspace lint policy and clippy.toml (CI guard)
+clippy: sp1-guest ## Run strict clippy with the workspace lint policy (CI guard)
 	cargo clippy --workspace --all-targets -- -D warnings
 
 .PHONY: sp1-guest

@@ -1,5 +1,6 @@
 use crate::address::{KeypairIndex, TreeIndex};
 use crate::fors::ForsMessage;
+use crate::hashed_message::HashedMessage;
 use crate::keccak::KeccakPermutation;
 use crate::parameter_set::{MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH, ParameterSet};
 use crate::public_key::PublicKey;
@@ -18,14 +19,14 @@ impl<Parameters: ParameterSet> MessageDigest<Parameters> {
     pub(crate) fn new<Permutation: KeccakPermutation>(
         randomizer: &Parameters::Node,
         public_key: &PublicKey<Parameters>,
-        message: &[u8],
+        message: &HashedMessage<'_>,
         permutation: Permutation,
     ) -> Self {
         let mut absorber = Shake256Absorber::new(permutation);
         absorber.absorb_lanes(randomizer.as_ref());
         absorber.absorb_lanes(public_key.seed().as_ref());
         absorber.absorb_lanes(public_key.root().as_ref());
-        absorber.absorb(message);
+        message.absorb_into(&mut absorber);
         let mut digest_bytes = [0u8; MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH];
         let (used_digest_bytes, _) = digest_bytes.split_at_mut(Parameters::MESSAGE_DIGEST_BYTE_LENGTH);
         absorber.finalize().squeeze(used_digest_bytes);

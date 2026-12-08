@@ -17,8 +17,12 @@ impl<Parameters: ParameterSet> Sp1VerificationProgram<Parameters> {
     pub fn run(&self) {
         let public_key = sp1_zkvm::io::read_vec();
         let message = sp1_zkvm::io::read_vec();
+        let context = sp1_zkvm::io::read_vec();
         let signature = sp1_zkvm::io::read_vec();
-        let claim = VerificationRequest::new(public_key, message, signature).evaluate::<Parameters, Sp1Keccak>(Sp1Keccak);
+        let Ok(request) = VerificationRequest::new(public_key, message, context, signature) else {
+            return;
+        };
+        let claim = request.evaluate::<Parameters, Sp1Keccak>(Sp1Keccak);
         sp1_zkvm::io::commit_slice(&claim.to_public_values());
     }
 }

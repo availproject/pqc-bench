@@ -1,70 +1,89 @@
-use slh_dsa::{NativeKeccak, PublicKey, Shake128sSimple, Signature};
-use slh_dsa_kat::KnownAnswerVector;
+use slh_dsa::{Context, NativeKeccak, PublicKey, Shake128s, Signature};
+use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use std::error::Error;
 
 struct VerificationCandidate {
+    interface: SignatureInterface,
     public_key: Vec<u8>,
     message: Vec<u8>,
     signature: Vec<u8>,
 }
 
 impl VerificationCandidate {
-    fn from_vector(vector: &KnownAnswerVector) -> Self {
+    fn from_vector(vector: &SignatureVerificationVector) -> Self {
         Self {
+            interface: vector.interface().clone(),
             public_key: vector.public_key().to_vec(),
             message: vector.message().to_vec(),
             signature: vector.signature().to_vec(),
         }
     }
 
-    fn first_vector() -> Result<Self, Box<dyn Error>> {
-        let vectors = KnownAnswerVector::shake_128s_simple()?;
-        Ok(Self::from_vector(vectors.first().ok_or("no vectors")?))
+    fn first_accepted_external_vector() -> Result<Self, Box<dyn Error>> {
+        let vectors = SignatureVerificationVector::slh_dsa_shake_128s()?;
+        let vector = vectors
+            .iter()
+            .find(|vector| matches!(vector.interface(), SignatureInterface::External { .. }) && vector.expected_verdict() == ExpectedVerdict::Accepted)
+            .ok_or("no accepted external vector")?;
+        Ok(Self::from_vector(vector))
     }
 
-    fn verifies(&self) -> Result<bool, Box<dyn Error>> {
-        let public_key = PublicKey::<Shake128sSimple>::from_bytes(&self.public_key)?;
-        let signature = Signature::<Shake128sSimple>::from_bytes(&self.signature)?;
-        Ok(public_key.verify(&self.message, &signature, NativeKeccak::new()))
+    fn verdict(&self) -> ExpectedVerdict {
+        let (Ok(public_key), Ok(signature)) = (
+            PublicKey::<Shake128s>::from_bytes(&self.public_key),
+            Signature::<Shake128s>::from_bytes(&self.signature),
+        ) else {
+            return ExpectedVerdict::Rejected;
+        };
+        let is_valid = match &self.interface {
+            SignatureInterface::Internal => public_key.verify_internal(&self.message, &signature, NativeKeccak::new()),
+            SignatureInterface::External { context } => {
+                Context::new(context).is_ok_and(|context| public_key.verify(&self.message, context, &signature, NativeKeccak::new()))
+            }
+        };
+        if is_valid { ExpectedVerdict::Accepted } else { ExpectedVerdict::Rejected }
     }
 }
 
 #[test]
-fn every_shake_128s_simple_vector_verifies() -> Result<(), Box<dyn Error>> {
-    for (vector_number, vector) in KnownAnswerVector::shake_128s_simple()?.iter().enumerate() {
-        assert!(VerificationCandidate::from_vector(vector).verifies()?, "vector {vector_number} must verify");
+fn every_vector_gives_expected_verdict() -> Result<(), Box<dyn Error>> {
+    for vector in SignatureVerificationVector::slh_dsa_shake_128s()? {
+        assert_eq!(
+            VerificationCandidate::from_vector(&vector).verdict(),
+            vector.expected_verdict(),
+            "test case {} ({})",
+            vector.test_case_id(),
+            vector.reason()
+        );
     }
     Ok(())
 }
 
 #[test]
-fn modified_message_is_rejected() -> Result<(), Box<dyn Error>> {
-    let mut candidate = VerificationCandidate::first_vector()?;
-    let first_byte = candidate.message.first_mut().ok_or("empty message")?;
-    *first_byte ^= 1;
-    assert!(!candidate.verifies()?);
+fn modified_context_is_rejected() -> Result<(), Box<dyn Error>> {
+    let mut candidate = VerificationCandidate::first_accepted_external_vector()?;
+    let SignatureInterface::External { context } = &mut candidate.interface else {
+        return Err("vector is not external".into());
+    };
+    let first_context_byte = context.first_mut().ok_or("empty context")?;
+    *first_context_byte ^= 1;
+    assert_eq!(candidate.verdict(), ExpectedVerdict::Rejected);
     Ok(())
 }
 
 #[test]
-fn modified_signature_is_rejected_in_every_part() -> Result<(), Box<dyn Error>> {
-    let randomizer_position = 0;
-    let fors_position = 16 + 100;
-    let hypertree_position = 7855;
-    for position in [randomizer_position, fors_position, hypertree_position] {
-        let mut candidate = VerificationCandidate::first_vector()?;
-        let byte = candidate.signature.get_mut(position).ok_or("position outside signature")?;
-        *byte ^= 0x80;
-        assert!(!candidate.verifies()?, "change at byte {position} must be rejected");
-    }
+fn external_signature_is_rejected_by_internal_interface() -> Result<(), Box<dyn Error>> {
+    let mut candidate = VerificationCandidate::first_accepted_external_vector()?;
+    candidate.interface = SignatureInterface::Internal;
+    assert_eq!(candidate.verdict(), ExpectedVerdict::Rejected);
     Ok(())
 }
 
 #[test]
 fn modified_public_key_root_is_rejected() -> Result<(), Box<dyn Error>> {
-    let mut candidate = VerificationCandidate::first_vector()?;
+    let mut candidate = VerificationCandidate::first_accepted_external_vector()?;
     let last_root_byte = candidate.public_key.last_mut().ok_or("empty public key")?;
     *last_root_byte ^= 1;
-    assert!(!candidate.verifies()?);
+    assert_eq!(candidate.verdict(), ExpectedVerdict::Rejected);
     Ok(())
 }

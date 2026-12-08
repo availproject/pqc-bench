@@ -1,6 +1,6 @@
-use slh_dsa::Shake128sSimple;
+use slh_dsa::Shake128s;
 use slh_dsa_circuit::{Verdict, VerificationRequest};
-use slh_dsa_kat::KnownAnswerVector;
+use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use slh_dsa_sp1_host::{Sp1Execution, Sp1Executor};
 use std::error::Error;
 
@@ -25,10 +25,21 @@ impl CostSummary {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let executor = Sp1Executor::<Shake128sSimple>::new();
+    let executor = Sp1Executor::<Shake128s>::new();
     let mut executions = Vec::new();
-    for vector in KnownAnswerVector::shake_128s_simple()? {
-        let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), vector.signature().to_vec());
+    let accepted_external_vectors = SignatureVerificationVector::slh_dsa_shake_128s()?
+        .into_iter()
+        .filter(|vector| matches!(vector.interface(), SignatureInterface::External { .. }) && vector.expected_verdict() == ExpectedVerdict::Accepted);
+    for vector in accepted_external_vectors {
+        let SignatureInterface::External { context } = vector.interface() else {
+            return Err("known answer vector is not external".into());
+        };
+        let request = VerificationRequest::new(
+            vector.public_key().to_vec(),
+            vector.message().to_vec(),
+            context.clone(),
+            vector.signature().to_vec(),
+        )?;
         let execution = executor.execute(&request)?;
         if execution.claim().verdict() != Verdict::Accepted {
             return Err("known answer vector was rejected inside the SP1 guest".into());
@@ -36,7 +47,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         executions.push(execution);
     }
 
-    println!("## SP1 execution cost of SPHINCS+-SHAKE-128s-simple verify over {} vectors\n", executions.len());
+    println!("## SP1 execution cost of SLH-DSA-SHAKE-128s verify over {} vectors\n", executions.len());
     println!("| {:<12} | {:>12} | {:>12} | {:>12} |", "Metric", "Minimum", "Median", "Maximum");
     println!("| {:-<12} | {:->12} | {:->12} | {:->12} |", "", "", "", "");
     println!("{}", CostSummary::new("Instructions", &executions, Sp1Execution::instruction_count).row());

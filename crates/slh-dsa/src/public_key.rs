@@ -54,14 +54,14 @@ impl core::error::Error for PublicKeyLengthError {}
 mod tests {
     use super::PublicKey;
     use crate::parameter_set::HashNode;
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
     use std::boxed::Box;
     use std::error::Error;
 
     #[test]
     fn public_key_splits_into_seed_then_root() -> Result<(), Box<dyn Error>> {
         let encoded = const_hex::decode_to_array::<_, 32>("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")?;
-        let public_key = PublicKey::<Shake128sSimple>::from_bytes(&encoded)?;
+        let public_key = PublicKey::<Shake128s>::from_bytes(&encoded)?;
         assert_eq!(
             public_key.seed(),
             &<[u64; 2]>::from_le_bytes(&const_hex::decode("000102030405060708090a0b0c0d0e0f")?)
@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn public_key_with_wrong_length_is_rejected() {
-        assert!(PublicKey::<Shake128sSimple>::from_bytes(&[0; 31]).is_err());
-        assert!(PublicKey::<Shake128sSimple>::from_bytes(&[0; 33]).is_err());
+        assert!(PublicKey::<Shake128s>::from_bytes(&[0; 31]).is_err());
+        assert!(PublicKey::<Shake128s>::from_bytes(&[0; 33]).is_err());
     }
 }
