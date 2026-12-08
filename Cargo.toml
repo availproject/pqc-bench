@@ -10,6 +10,8 @@ authors = ["Anjan Roy"]
 publish = false
 
 [workspace.dependencies]
+keccak = { version = "=0.2.2", default-features = false }
+sha3 = { version = "=0.10.8", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

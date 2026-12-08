@@ -7,7 +7,15 @@ rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+default = ["native-keccak"]
+native-keccak = ["dep:keccak"]
+
 [dependencies]
+keccak = { workspace = true, optional = true }
+
+[dev-dependencies]
+sha3 = { workspace = true }
 
 [lints]
 workspace = true
