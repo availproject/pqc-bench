@@ -264,6 +264,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "slh-dsa-circuit"
+version = "0.1.0"
+dependencies = [
+ "const-hex",
+ "slh-dsa",
+ "slh-dsa-kat",
+]
+
+[[package]]
 name = "slh-dsa-kat"
 version = "0.1.0"
 dependencies = [
