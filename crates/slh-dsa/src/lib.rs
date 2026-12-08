@@ -1,5 +1,6 @@
 #![no_std]
 
+mod address;
 mod keccak;
 #[cfg(feature = "native-keccak")]
 mod native_keccak;
