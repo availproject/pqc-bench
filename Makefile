@@ -27,6 +27,10 @@ fmt-check: ## Check the format of all Rust code
 lint: ## Run the rust-standards checker and strict clippy
 	rust-standards-check check-all .
 
+.PHONY: sp1-guest
+sp1-guest: ## Compile the SP1 guest ELF with the succinct toolchain
+	cd zkvms/sp1/guest && cargo prove build
+
 .PHONY: clean
 clean: ## Remove build artifacts
 	cargo clean

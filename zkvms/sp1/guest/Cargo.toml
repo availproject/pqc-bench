@@ -1,0 +1,16 @@
+[package]
+name = "slh-dsa-sp1-guest"
+description = "SP1 zkVM guest program for SPHINCS+ signature verification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+slh-dsa = { workspace = true }
+slh-dsa-circuit = { workspace = true }
+sp1-zkvm = { workspace = true }
+
+[lints]
+workspace = true
