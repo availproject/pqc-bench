@@ -1,6 +1,6 @@
 [package]
 name = "slh-dsa-sp1-guest"
-description = "SP1 zkVM guest program for SPHINCS+ signature verification"
+description = "SP1 zkVM guest program for SLH-DSA signature verification"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

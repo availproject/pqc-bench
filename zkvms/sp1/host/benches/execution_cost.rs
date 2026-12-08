@@ -47,7 +47,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         executions.push(execution);
     }
 
-    println!("## SP1 execution cost of SPHINCS+-SHAKE-128s-simple verify over {} vectors\n", executions.len());
+    println!("## SP1 execution cost of SLH-DSA-SHAKE-128s verify over {} vectors\n", executions.len());
     println!("| {:<12} | {:>12} | {:>12} | {:>12} |", "Metric", "Minimum", "Median", "Maximum");
     println!("| {:-<12} | {:->12} | {:->12} | {:->12} |", "", "", "", "");
     println!("{}", CostSummary::new("Instructions", &executions, Sp1Execution::instruction_count).row());
