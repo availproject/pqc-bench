@@ -24,11 +24,11 @@ fmt-check: ## Check the format of all Rust code
 	cargo fmt --all -- --check
 
 .PHONY: lint
-lint: ## Run the rust-standards checker and strict clippy
+lint: ## Run the local rust-standards checker and strict clippy (local only, not in CI)
 	rust-standards-check check-all .
 
 .PHONY: clippy
-clippy: ## Run clippy with the workspace lint policy on all targets
+clippy: ## Run strict clippy with the workspace lint policy and clippy.toml (CI guard)
 	cargo clippy --workspace --all-targets -- -D warnings
 
 .PHONY: sp1-guest
