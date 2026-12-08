@@ -4,6 +4,7 @@
 extern crate std;
 
 mod address;
+mod authentication_path;
 mod keccak;
 #[cfg(feature = "native-keccak")]
 mod native_keccak;
@@ -13,6 +14,7 @@ mod shake256;
 mod shake_128s_simple;
 mod tweakable_hash;
 mod wots;
+mod xmss;
 
 pub use keccak::{KECCAK_LANE_COUNT, KeccakPermutation, KeccakState};
 #[cfg(feature = "native-keccak")]
