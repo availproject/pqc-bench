@@ -9,6 +9,7 @@ publish.workspace = true
 
 [features]
 cuda = ["sp1-sdk/cuda"]
+network = ["sp1-sdk/network"]
 proving = []
 
 [dependencies]
