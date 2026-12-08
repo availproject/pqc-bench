@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: "1.100.1"
+  SP1_VERSION: "v6.10.0"
+
+jobs:
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt
+      - run: make fmt-check
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install SP1 toolchain
+        run: |
+          curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "${RUNNER_TEMP}/sp1up"
+          bash "${RUNNER_TEMP}/sp1up" --version "${SP1_VERSION}" --token "${{ secrets.GITHUB_TOKEN }}"
+          echo "${HOME}/.sp1/bin" >> "${GITHUB_PATH}"
+      - run: make clippy
+
+  test:
+    name: Test (SP1 execution)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Install SP1 toolchain
+        run: |
+          curl -sSfL "https://raw.githubusercontent.com/succinctlabs/sp1/${SP1_VERSION}/sp1up/sp1up" -o "${RUNNER_TEMP}/sp1up"
+          bash "${RUNNER_TEMP}/sp1up" --version "${SP1_VERSION}" --token "${{ secrets.GITHUB_TOKEN }}"
+          echo "${HOME}/.sp1/bin" >> "${GITHUB_PATH}"
+      - run: make test

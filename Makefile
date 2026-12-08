@@ -27,6 +27,10 @@ fmt-check: ## Check the format of all Rust code
 lint: ## Run the rust-standards checker and strict clippy
 	rust-standards-check check-all .
 
+.PHONY: clippy
+clippy: ## Run clippy with the workspace lint policy on all targets
+	cargo clippy --workspace --all-targets -- -D warnings
+
 .PHONY: sp1-guest
 sp1-guest: ## Compile the SP1 guest ELF with the succinct toolchain
 	cd zkvms/sp1/guest && cargo prove build
