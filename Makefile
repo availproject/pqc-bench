@@ -39,6 +39,18 @@ test-sp1: ## Execute every known answer vector inside the SP1 guest (no proving)
 check-sp1-cuda: ## Type-check the SP1 host with the CUDA proving backend
 	cargo check -p slh-dsa-sp1-host --all-targets --features cuda
 
+.PHONY: bench-sp1-execution
+bench-sp1-execution: ## Report SP1 instruction, syscall and gas cost of verify (no proving)
+	cargo bench -p slh-dsa-sp1-host --bench execution_cost
+
+.PHONY: bench-sp1-prove-cpu
+bench-sp1-prove-cpu: ## Benchmark SP1 compressed proving time on CPU (run on a proving machine)
+	cargo bench -p slh-dsa-sp1-host --bench proving_time --features proving
+
+.PHONY: bench-sp1-prove-cuda
+bench-sp1-prove-cuda: ## Benchmark SP1 compressed proving time on a CUDA GPU (run on a proving machine)
+	cargo bench -p slh-dsa-sp1-host --bench proving_time --features proving,cuda
+
 .PHONY: clean
 clean: ## Remove build artifacts
 	cargo clean
