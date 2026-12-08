@@ -82,6 +82,12 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
         }
     }
 
+    pub(crate) fn finalize_into<Output: Default + AsMut<[u8]>>(self) -> Output {
+        let mut output = Output::default();
+        self.finalize().squeeze(output.as_mut());
+        output
+    }
+
     fn permute_when_block_is_full(&mut self) {
         if self.rate_offset.is_end_of_block() {
             self.permutation.permute(&mut self.state);
