@@ -1,6 +1,6 @@
 use slh_dsa::Shake128sSimple;
 use slh_dsa_circuit::{Verdict, VerificationRequest};
-use slh_dsa_kat::KnownAnswerVector;
+use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use slh_dsa_sp1_host::{Sp1Execution, Sp1Executor};
 use std::error::Error;
 
@@ -27,7 +27,10 @@ impl CostSummary {
 fn main() -> Result<(), Box<dyn Error>> {
     let executor = Sp1Executor::<Shake128sSimple>::new();
     let mut executions = Vec::new();
-    for vector in KnownAnswerVector::shake_128s_simple()? {
+    let accepted_internal_vectors = SignatureVerificationVector::slh_dsa_shake_128s()?
+        .into_iter()
+        .filter(|vector| vector.interface() == &SignatureInterface::Internal && vector.expected_verdict() == ExpectedVerdict::Accepted);
+    for vector in accepted_internal_vectors {
         let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), vector.signature().to_vec());
         let execution = executor.execute(&request)?;
         if execution.claim().verdict() != Verdict::Accepted {

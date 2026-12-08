@@ -60,17 +60,20 @@ mod tests {
     use super::VerificationRequest;
     use crate::verification_claim::Verdict;
     use slh_dsa::{NativeKeccak, Shake128sSimple};
-    use slh_dsa_kat::KnownAnswerVector;
+    use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
     use std::boxed::Box;
     use std::error::Error;
 
     struct RequestFixture {
-        vector: KnownAnswerVector,
+        vector: SignatureVerificationVector,
     }
 
     impl RequestFixture {
         fn new() -> Result<Self, Box<dyn Error>> {
-            let vector = KnownAnswerVector::shake_128s_simple()?.into_iter().next().ok_or("no vectors")?;
+            let vector = SignatureVerificationVector::slh_dsa_shake_128s()?
+                .into_iter()
+                .find(|vector| vector.interface() == &SignatureInterface::Internal && vector.expected_verdict() == ExpectedVerdict::Accepted)
+                .ok_or("no accepted internal vector")?;
             Ok(Self { vector })
         }
 

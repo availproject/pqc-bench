@@ -26,14 +26,12 @@ impl<'digest, Parameters: ParameterSet> ForsMessage<'digest, Parameters> {
     }
 
     pub(crate) fn leaf_indices(&self) -> impl Iterator<Item = u32> + use<'digest, Parameters> {
-        let mut least_significant_bits_first = self
+        let mut most_significant_bits_first = self
             .digest_bytes
             .iter()
-            .flat_map(|byte| (0..BITS_PER_BYTE).map(move |bit_position| u32::from((byte >> bit_position) & 1)));
+            .flat_map(|byte| (0..BITS_PER_BYTE).rev().map(move |bit_position| u32::from((byte >> bit_position) & 1)));
         (0..Parameters::FORS_TREE_COUNT).map(move |_| {
-            (0..Parameters::FORS_TREE_HEIGHT).fold(0u32, |leaf_index, bit_position| {
-                leaf_index | (least_significant_bits_first.next().unwrap_or_default() << bit_position)
-            })
+            (0..Parameters::FORS_TREE_HEIGHT).fold(0u32, |leaf_index, _| (leaf_index << 1) | most_significant_bits_first.next().unwrap_or_default())
         })
     }
 }
@@ -98,10 +96,11 @@ mod tests {
     }
 
     #[test]
-    fn leaf_indices_read_digest_bits_least_significant_first() -> Result<(), Box<dyn Error>> {
-        let indices = LeafIndexExpectation::new("0110000000000000000000000000000000000000ff")?.leaf_indices()?;
-        assert_eq!(indices.first(), Some(&1));
-        assert_eq!(indices.get(1), Some(&1));
+    fn leaf_indices_read_digest_bits_most_significant_first() -> Result<(), Box<dyn Error>> {
+        let indices = LeafIndexExpectation::new("abcdef0000000000000000000000000000000000ff")?.leaf_indices()?;
+        assert_eq!(indices.first(), Some(&0xabc));
+        assert_eq!(indices.get(1), Some(&0xdef));
+        assert_eq!(indices.last(), Some(&0x0ff));
         Ok(())
     }
 
@@ -109,10 +108,10 @@ mod tests {
     fn leaf_indices_span_byte_boundaries() -> Result<(), Box<dyn Error>> {
         let indices = LeafIndexExpectation::new("ff0f00f0ff000000000000000000000000000000ff")?.leaf_indices()?;
         assert_eq!(indices.len(), 14);
-        assert_eq!(indices.first(), Some(&0xfff));
-        assert_eq!(indices.get(1), Some(&0));
-        assert_eq!(indices.get(2), Some(&0xff0));
-        assert_eq!(indices.get(3), Some(&0x00f));
+        assert_eq!(indices.first(), Some(&0xff0));
+        assert_eq!(indices.get(1), Some(&0xf00));
+        assert_eq!(indices.get(2), Some(&0xf0f));
+        assert_eq!(indices.get(3), Some(&0xf00));
         Ok(())
     }
 
