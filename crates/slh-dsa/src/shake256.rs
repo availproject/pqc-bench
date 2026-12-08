@@ -1,4 +1,4 @@
-use crate::keccak::{KeccakPermutation, KeccakState};
+use crate::keccak::{KeccakPermutation, KeccakState, LANE_BYTE_LENGTH};
 
 const SHAKE256_RATE_BYTE_LENGTH: usize = 136;
 pub(crate) const SHAKE_DOMAIN_SEPARATION_BYTE: u8 = 0x1f;
@@ -20,6 +20,10 @@ impl RateOffset {
 
     fn remaining_byte_count(self) -> usize {
         SHAKE256_RATE_BYTE_LENGTH - self.byte_offset
+    }
+
+    fn is_lane_aligned(self) -> bool {
+        self.byte_offset.is_multiple_of(LANE_BYTE_LENGTH)
     }
 
     fn is_end_of_block(self) -> bool {
@@ -66,6 +70,19 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
             self.state.xor_bytes_at(self.rate_offset, chunk);
             self.rate_offset = self.rate_offset.advanced_by(chunk_length);
             unabsorbed = rest;
+        }
+    }
+
+    pub(crate) fn absorb_lanes(&mut self, input_lanes: &[u64]) {
+        self.permute_when_block_is_full();
+        let input_byte_length = input_lanes.len() * LANE_BYTE_LENGTH;
+        if self.rate_offset.is_lane_aligned() && input_byte_length <= self.rate_offset.remaining_byte_count() {
+            self.state.xor_lanes_at(self.rate_offset, input_lanes);
+            self.rate_offset = self.rate_offset.advanced_by(input_byte_length);
+        } else {
+            for input_lane in input_lanes {
+                self.absorb(&input_lane.to_le_bytes());
+            }
         }
     }
 
@@ -197,6 +214,26 @@ mod tests {
             squeezer.squeeze(head);
             squeezer.squeeze(tail);
             assert_eq!(SqueezedOutput { bytes }, expected, "split {split_position}");
+        }
+    }
+
+    #[test]
+    fn lane_absorb_matches_byte_absorb_at_aligned_unaligned_and_block_crossing_offsets() {
+        let lanes: [u64; 4] = [0x0102_0304_0506_0708, 0x1112_1314_1516_1718, 0x2122_2324_2526_2728, 0x3132_3334_3536_3738];
+        let lane_bytes: std::vec::Vec<u8> = lanes.iter().flat_map(|lane| lane.to_le_bytes()).collect();
+        let input = PatternedInput::new();
+        for prefix_length in [0, 3, 8, 120, 128, 133] {
+            let (prefix, _) = input.bytes.split_at(prefix_length);
+            let mut lane_absorber = Shake256Absorber::new(NativeKeccak::new());
+            lane_absorber.absorb(prefix);
+            lane_absorber.absorb_lanes(&lanes);
+            let mut lane_output = [0u8; OUTPUT_BYTE_LENGTH];
+            lane_absorber.finalize().squeeze(&mut lane_output);
+            assert_eq!(
+                SqueezedOutput { bytes: lane_output },
+                SqueezedOutput::from_sponge(&[prefix, &lane_bytes]),
+                "prefix {prefix_length}"
+            );
         }
     }
 }

@@ -1,4 +1,4 @@
-use crate::address::{ForsRootsAddress, ForsTreeAddress, TreeNodeAddress, WotsHashAddress, WotsPublicKeyAddress};
+use crate::address::{ADDRESS_LANE_COUNT, ForsRootsAddress, ForsTreeAddress, TreeNodeAddress, WotsHashAddress, WotsPublicKeyAddress};
 use crate::keccak::KeccakPermutation;
 use crate::parameter_set::ParameterSet;
 use crate::public_key::PublicKey;
@@ -6,7 +6,7 @@ use crate::shake256::Shake256Absorber;
 use core::marker::PhantomData;
 
 pub(crate) trait HashAddress {
-    fn address_bytes(&self) -> &[u8];
+    fn address_lanes(&self) -> &[u64; ADDRESS_LANE_COUNT];
 }
 
 pub(crate) trait SingleNodeAddress: HashAddress {}
@@ -16,32 +16,32 @@ pub(crate) trait NodePairAddress: HashAddress {}
 pub(crate) trait NodeSequenceAddress: HashAddress {}
 
 impl HashAddress for WotsHashAddress {
-    fn address_bytes(&self) -> &[u8] {
-        self.as_bytes()
+    fn address_lanes(&self) -> &[u64; ADDRESS_LANE_COUNT] {
+        self.as_lanes()
     }
 }
 
 impl HashAddress for WotsPublicKeyAddress {
-    fn address_bytes(&self) -> &[u8] {
-        self.as_bytes()
+    fn address_lanes(&self) -> &[u64; ADDRESS_LANE_COUNT] {
+        self.as_lanes()
     }
 }
 
 impl HashAddress for TreeNodeAddress {
-    fn address_bytes(&self) -> &[u8] {
-        self.as_bytes()
+    fn address_lanes(&self) -> &[u64; ADDRESS_LANE_COUNT] {
+        self.as_lanes()
     }
 }
 
 impl HashAddress for ForsTreeAddress {
-    fn address_bytes(&self) -> &[u8] {
-        self.as_bytes()
+    fn address_lanes(&self) -> &[u64; ADDRESS_LANE_COUNT] {
+        self.as_lanes()
     }
 }
 
 impl HashAddress for ForsRootsAddress {
-    fn address_bytes(&self) -> &[u8] {
-        self.as_bytes()
+    fn address_lanes(&self) -> &[u64; ADDRESS_LANE_COUNT] {
+        self.as_lanes()
     }
 }
 
@@ -104,7 +104,7 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
 
     fn addressed_absorber<Address: HashAddress>(&self, address: &Address) -> Shake256Absorber<Permutation> {
         let mut absorber = self.seeded_absorber;
-        absorber.absorb(address.address_bytes());
+        absorber.absorb_lanes(address.address_lanes());
         absorber
     }
 }
@@ -157,7 +157,9 @@ mod tests {
         fn reference_hash(&self, address: &impl HashAddress, nodes: &[&[u8; 16]]) -> [u8; 16] {
             let mut hasher = Shake256::default();
             hasher.update(self.public_key.seed());
-            hasher.update(address.address_bytes());
+            for lane in address.address_lanes() {
+                hasher.update(&lane.to_le_bytes());
+            }
             for node in nodes {
                 hasher.update(node.as_slice());
             }

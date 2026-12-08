@@ -1,7 +1,7 @@
 use crate::shake256::{FINAL_PADDING_BYTE, RateOffset, SHAKE_DOMAIN_SEPARATION_BYTE};
 
 pub const KECCAK_LANE_COUNT: usize = 25;
-const LANE_BYTE_LENGTH: usize = 8;
+pub(crate) const LANE_BYTE_LENGTH: usize = 8;
 const BITS_PER_BYTE: usize = 8;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +30,13 @@ impl KeccakState {
             self.xor_bytes_one_by_one(byte_offset + words.len() * LANE_BYTE_LENGTH, tail);
         } else {
             self.xor_bytes_one_by_one(byte_offset, input);
+        }
+    }
+
+    pub(crate) fn xor_lanes_at(&mut self, rate_offset: RateOffset, input_lanes: &[u64]) {
+        let first_lane = rate_offset.byte_offset() / LANE_BYTE_LENGTH;
+        for (lane, input_lane) in self.lanes.iter_mut().skip(first_lane).zip(input_lanes) {
+            *lane ^= *input_lane;
         }
     }
 
