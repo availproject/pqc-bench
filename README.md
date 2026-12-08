@@ -1,19 +1,19 @@
 # slh-dsa.zk
 
 > [!IMPORTANT]
-> **SLH-DSA-SHAKE-128s verification, proved on the Succinct Prover Network for 0.05 USD.**
+> **SLH-DSA-SHAKE-128s signature verification, proved on the Succinct Prover Network for 0.05 USD.**
 >
-> 🔗 https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278
+> 🔗 <https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278>
 >
 > | Input | Cycles | Prover gas | Proof time | Cost |
 > | :-- | --: | --: | --: | --: |
-> | [ACVP case 337](kats/slh-dsa-shake-128s-sigver.kat#L1), 14437 B | 1348568 | 4165390 PGU | 13 s | 0.4569 PROVE |
+> | [ACVP case 337](kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
 
 > [!NOTE]
+>
 > - **Input:** public key 32 B, message 6408 B, context 141 B, signature 7856 B.
 > - **Proof:** compressed STARK on SP1, with the verdict "accepted".
 > - **Cost:** [base fee + PGU × price per PGU](https://docs.succinct.xyz/docs/sp1/prover-network/faq) = 0.455373 + 4165390 × 0.37 × 10⁻⁹ = 0.4569 PROVE.
->   The request was not settled yet, so this value comes from the formula.
 > - **USD:** at [0.108795 USD per PROVE](https://www.coingecko.com/en/coins/succinct) on 2026-12-08 11:16 UTC.
 > - **Reproduce:** see [Proving on the Succinct Prover Network](#proving-on-the-succinct-prover-network).
 
