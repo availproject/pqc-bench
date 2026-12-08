@@ -1,0 +1,62 @@
+use core::mem::size_of;
+
+const WINTERNITZ_PARAMETER: usize = 16;
+const WINTERNITZ_LOG2: usize = 4;
+const BITS_PER_BYTE: usize = 8;
+const PUBLIC_KEY_NODE_COUNT: usize = 2;
+const RANDOMIZER_NODE_COUNT: usize = 1;
+const MAXIMUM_TREE_INDEX_BIT_LENGTH: usize = 64;
+const MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH: usize = 32;
+
+pub trait ParameterSet {
+    type Node: Copy + Default + Eq + AsRef<[u8]> + AsMut<[u8]>;
+
+    const HYPERTREE_HEIGHT: usize;
+    const HYPERTREE_LAYER_COUNT: usize;
+    const FORS_TREE_HEIGHT: usize;
+    const FORS_TREE_COUNT: usize;
+
+    const NODE_BYTE_LENGTH: usize = size_of::<Self::Node>();
+    const XMSS_TREE_HEIGHT: usize = Self::HYPERTREE_HEIGHT / Self::HYPERTREE_LAYER_COUNT;
+    const TREE_INDEX_BIT_LENGTH: usize = Self::HYPERTREE_HEIGHT - Self::XMSS_TREE_HEIGHT;
+
+    const WOTS_MAXIMUM_CHAIN_STEP: usize = WINTERNITZ_PARAMETER - 1;
+    const WOTS_MESSAGE_CHAIN_COUNT: usize =
+        Self::NODE_BYTE_LENGTH * BITS_PER_BYTE / WINTERNITZ_LOG2;
+    const WOTS_CHECKSUM_CHAIN_COUNT: usize = {
+        let maximum_checksum = Self::WOTS_MESSAGE_CHAIN_COUNT * Self::WOTS_MAXIMUM_CHAIN_STEP;
+        let mut checksum_bit_length = 0;
+        while (maximum_checksum >> checksum_bit_length) > 1 {
+            checksum_bit_length += 1;
+        }
+        checksum_bit_length / WINTERNITZ_LOG2 + 1
+    };
+    const WOTS_CHAIN_COUNT: usize =
+        Self::WOTS_MESSAGE_CHAIN_COUNT + Self::WOTS_CHECKSUM_CHAIN_COUNT;
+
+    const FORS_MESSAGE_BYTE_LENGTH: usize =
+        (Self::FORS_TREE_COUNT * Self::FORS_TREE_HEIGHT).div_ceil(BITS_PER_BYTE);
+    const TREE_INDEX_BYTE_LENGTH: usize = Self::TREE_INDEX_BIT_LENGTH.div_ceil(BITS_PER_BYTE);
+    const LEAF_INDEX_BYTE_LENGTH: usize = Self::XMSS_TREE_HEIGHT.div_ceil(BITS_PER_BYTE);
+    const MESSAGE_DIGEST_BYTE_LENGTH: usize = Self::FORS_MESSAGE_BYTE_LENGTH
+        + Self::TREE_INDEX_BYTE_LENGTH
+        + Self::LEAF_INDEX_BYTE_LENGTH;
+
+    const PUBLIC_KEY_BYTE_LENGTH: usize = PUBLIC_KEY_NODE_COUNT * Self::NODE_BYTE_LENGTH;
+    const FORS_SIGNATURE_BYTE_LENGTH: usize =
+        Self::FORS_TREE_COUNT * (Self::FORS_TREE_HEIGHT + 1) * Self::NODE_BYTE_LENGTH;
+    const XMSS_SIGNATURE_BYTE_LENGTH: usize =
+        (Self::WOTS_CHAIN_COUNT + Self::XMSS_TREE_HEIGHT) * Self::NODE_BYTE_LENGTH;
+    const HYPERTREE_SIGNATURE_BYTE_LENGTH: usize =
+        Self::HYPERTREE_LAYER_COUNT * Self::XMSS_SIGNATURE_BYTE_LENGTH;
+    const SIGNATURE_BYTE_LENGTH: usize = RANDOMIZER_NODE_COUNT * Self::NODE_BYTE_LENGTH
+        + Self::FORS_SIGNATURE_BYTE_LENGTH
+        + Self::HYPERTREE_SIGNATURE_BYTE_LENGTH;
+
+    const PARAMETERS_ARE_CONSISTENT: () = {
+        assert!(Self::HYPERTREE_HEIGHT % Self::HYPERTREE_LAYER_COUNT == 0);
+        assert!(Self::TREE_INDEX_BIT_LENGTH <= MAXIMUM_TREE_INDEX_BIT_LENGTH);
+        assert!(Self::XMSS_TREE_HEIGHT < MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH);
+        assert!(Self::FORS_TREE_HEIGHT < MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH);
+    };
+}
