@@ -121,6 +121,13 @@ make bench-sp1-prove-cuda
 Do not run these benchmarks on a machine with little memory.
 SP1 proving needs a large amount of memory.
 
+```bash
+# CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
+
+sp1/prove_compressed/shake_128s_simple
+                        time:   [94.124 s 94.776 s 95.459 s]
+```
+
 These benchmarks use Criterion.
 They prove the verification of the first KAT vector.
 A plain `cargo bench` does not run them, because they need the `proving` feature.
