@@ -2,26 +2,31 @@
 
 ## Overview
 
-This repository implements SPHINCS+ signature verification as a zkVM guest program.
-It implements only the verify function of the SPHINCS+ round 3.1 specification, with SHAKE hashes and the "simple" tweakable hash variant.
-It does not implement FIPS 205 (SLH-DSA) yet.
+This repository implements FIPS 205 (SLH-DSA) signature verification as a zkVM guest program.
+It implements only these verify functions:
 
-The supported parameter set is SPHINCS+-SHAKE-128s-simple.
+1. `slh_verify`, the pure SLH-DSA verify function of the external interface, with a context string.
+2. `slh_verify_internal`, the verify function of the internal interface.
+
+It does not implement HashSLH-DSA, the pre-hash variant of the external interface.
+
+The supported parameter set is SLH-DSA-SHAKE-128s.
 The supported zkVM is SP1 v6.10.0, with compressed STARK proofs.
 
-The implementation passes all 100 known answer test (KAT) vectors of the reference implementation <https://github.com/itzmeanjan/sphincs-plus> for this parameter set.
-The tests check these vectors natively and inside the SP1 executor.
+The implementation passes the NIST ACVP signature verification vectors for SLH-DSA-SHAKE-128s, for the internal interface and for pure SLH-DSA.
+`kats/README.md` gives the source of these vectors.
+The tests check these vectors natively, and they check the pure SLH-DSA vectors inside the SP1 executor.
 
 The repository has these parts:
 
 | Path | Crate | Purpose |
 | --- | --- | --- |
-| `crates/slh-dsa` | `slh-dsa` | Generic `no_std` SPHINCS+ verification over a `ParameterSet` trait and a `KeccakPermutation` trait. |
+| `crates/slh-dsa` | `slh-dsa` | Generic `no_std` SLH-DSA verification over a `ParameterSet` trait and a `KeccakPermutation` trait. |
 | `crates/circuit` | `slh-dsa-circuit` | zkVM-agnostic guest logic: the verification request, the verdict, and the public values encoding. |
-| `crates/kat` | `slh-dsa-kat` | Parser for the KAT vectors in `kats/`. |
+| `crates/kat` | `slh-dsa-kat` | Parser for the NIST ACVP vectors in `kats/`. |
 | `zkvms/sp1/guest` | `slh-dsa-sp1-guest` | SP1 guest library and one guest binary for each parameter set. |
 | `zkvms/sp1/host` | `slh-dsa-sp1-host` | SP1 host that builds the guest, executes it, and proves it. |
-| `kats` | none | KAT vectors from the reference implementation, with only the fields that verify uses. |
+| `kats` | none | NIST ACVP signature verification vectors, with only the fields that verify uses. |
 
 The SP1 guest reads four byte vectors from its input: the public key, the message, the context string, and the signature.
 The guest verifies the signature with the FIPS 205 pure SLH-DSA verify function, `slh_verify`.
@@ -79,8 +84,11 @@ make test
 This recipe runs these tests:
 
 1. The unit tests of each crate.
-2. The KAT test in `crates/slh-dsa/tests`, which verifies all 100 vectors natively.
-3. The SP1 execution tests in `zkvms/sp1/host/tests`, which execute the guest for all 100 vectors.
+2. The ACVP test in `crates/slh-dsa/tests`, which checks all 28 vectors natively.
+3. The SP1 execution tests in `zkvms/sp1/host/tests`, which execute the guest for the 14 pure SLH-DSA vectors.
+
+Each test checks that a vector gives the verdict that ACVP expects.
+Most ACVP vectors have a changed signature, a changed message, or a signature with a wrong length, and these vectors must not verify.
 
 The SP1 execution tests only execute the guest.
 They do not make proofs.
@@ -103,7 +111,7 @@ Run `make help` to see all recipes.
 
 ### Execution cost
 
-Run this command to measure the SP1 execution cost of verify for all 100 KAT vectors:
+Run this command to measure the SP1 execution cost of verify for the pure SLH-DSA vectors that must verify:
 
 ```bash
 make bench-sp1-execution
@@ -112,13 +120,14 @@ make bench-sp1-execution
 This benchmark only executes the guest, so you can run it on any machine.
 It prints the instruction count, the syscall count, and the prover gas.
 
-The current result for SPHINCS+-SHAKE-128s-simple is:
+The ACVP file has two such vectors, with messages of 6408 bytes and 6810 bytes.
+The current result for SLH-DSA-SHAKE-128s is:
 
 | Metric | Minimum | Median | Maximum |
 | --- | ---: | ---: | ---: |
-| Instructions | 921577 | 1037988 | 1172194 |
-| Syscalls | 2019 | 2162 | 2315 |
-| Prover gas | 3511865 | 3785843 | 4108577 |
+| Instructions | 1348568 | 1358839 | 1358839 |
+| Syscalls | 2165 | 2207 | 2207 |
+| Prover gas | 4124810 | 4165390 | 4165390 |
 
 ### Proving time
 
@@ -132,15 +141,18 @@ make bench-sp1-prove-cuda
 Do not run these benchmarks on a machine with little memory.
 SP1 proving needs a large amount of memory.
 
+This result is from an earlier version of this repository.
+That version implemented SPHINCS+ round 3.1, and the benchmark used a message of 33 bytes.
+
 ```bash
 # CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
 
-sp1/prove_compressed/shake_128s
+sp1/prove_compressed/shake_128s_simple
                         time:   [94.124 s 94.776 s 95.459 s]
 ```
 
 These benchmarks use Criterion.
-They prove the verification of the first KAT vector.
+They prove the verification of the first pure SLH-DSA vector that must verify.
 A plain `cargo bench` does not run them, because they need the `proving` feature.
 
 ## Usage
