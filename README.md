@@ -21,7 +21,7 @@ The repository has these parts:
 | `crates/kat` | `slh-dsa-kat` | Parser for the KAT vectors in `kats/`. |
 | `zkvms/sp1/guest` | `slh-dsa-sp1-guest` | SP1 guest library and one guest binary for each parameter set. |
 | `zkvms/sp1/host` | `slh-dsa-sp1-host` | SP1 host that builds the guest, executes it, and proves it. |
-| `kats` | none | KAT vectors from the reference implementation. |
+| `kats` | none | KAT vectors from the reference implementation, with only the fields that verify uses. |
 
 The SP1 guest reads three byte vectors from its input: the public key, the message, and the signature.
 The guest commits these public values: one verdict byte (1 for accepted, 0 for rejected), then the public key, then the message.
