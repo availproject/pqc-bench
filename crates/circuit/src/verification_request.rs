@@ -47,7 +47,7 @@ impl VerificationRequest {
         let Ok(signature) = Signature::<Parameters>::from_bytes(&self.signature) else {
             return Verdict::Rejected;
         };
-        if public_key.verify(&self.message, &signature, permutation) {
+        if public_key.verify_internal(&self.message, &signature, permutation) {
             Verdict::Accepted
         } else {
             Verdict::Rejected

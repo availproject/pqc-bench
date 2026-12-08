@@ -1,3 +1,5 @@
+use crate::context::Context;
+use crate::hashed_message::HashedMessage;
 use crate::keccak::KeccakPermutation;
 use crate::message_digest::MessageDigest;
 use crate::parameter_set::ParameterSet;
@@ -7,14 +9,34 @@ use crate::tweakable_hash::TweakableHasher;
 
 impl<Parameters: ParameterSet> PublicKey<Parameters> {
     #[must_use]
-    pub fn verify<Permutation: KeccakPermutation>(&self, message: &[u8], signature: &Signature<'_, Parameters>, permutation: Permutation) -> bool {
+    pub fn verify<Permutation: KeccakPermutation>(
+        &self,
+        message: &[u8],
+        context: Context<'_>,
+        signature: &Signature<'_, Parameters>,
+        permutation: Permutation,
+    ) -> bool {
+        self.verify_hashed_message(&HashedMessage::Pure { context, message }, signature, permutation)
+    }
+
+    #[must_use]
+    pub fn verify_internal<Permutation: KeccakPermutation>(&self, message: &[u8], signature: &Signature<'_, Parameters>, permutation: Permutation) -> bool {
+        self.verify_hashed_message(&HashedMessage::Internal { message }, signature, permutation)
+    }
+
+    fn verify_hashed_message<Permutation: KeccakPermutation>(
+        &self,
+        message: &HashedMessage<'_>,
+        signature: &Signature<'_, Parameters>,
+        permutation: Permutation,
+    ) -> bool {
         let () = Parameters::PARAMETERS_ARE_CONSISTENT;
         self.recover_root(message, signature, permutation).as_ref() == Some(self.root())
     }
 
     fn recover_root<Permutation: KeccakPermutation>(
         &self,
-        message: &[u8],
+        message: &HashedMessage<'_>,
         signature: &Signature<'_, Parameters>,
         permutation: Permutation,
     ) -> Option<Parameters::Node> {

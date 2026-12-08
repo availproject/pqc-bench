@@ -5,7 +5,9 @@ extern crate std;
 
 mod address;
 mod authentication_path;
+mod context;
 mod fors;
+mod hashed_message;
 mod hypertree;
 mod keccak;
 mod message_digest;
@@ -21,6 +23,7 @@ mod verification;
 mod wots;
 mod xmss;
 
+pub use context::{Context, ContextLengthError};
 pub use keccak::{KECCAK_LANE_COUNT, KeccakPermutation, KeccakState};
 #[cfg(feature = "native-keccak")]
 pub use native_keccak::NativeKeccak;
