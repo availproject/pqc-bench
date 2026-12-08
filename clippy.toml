@@ -4,3 +4,6 @@ allow-unwrap-in-tests = false
 allow-expect-in-tests = false
 allow-panic-in-tests = false
 allow-indexing-slicing-in-tests = false
+min-ident-chars-threshold = 2
+allowed-idents-below-min-chars = ["id", "io", "ip", "ok", "os", "ui"]
+disallowed-names = ["..", "ctx", "cfg", "err", "idx", "tmp", "buf", "msg", "src", "helper", "util", "misc"]
