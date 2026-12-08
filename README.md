@@ -85,8 +85,6 @@ Use these recipes for the other checks:
 
 Run `make help` to see all recipes.
 
-CI runs `make fmt-check`, `make clippy`, and `make test` on each push to `main` and on each pull request.
-
 ## Benchmarks
 
 ### Execution cost
