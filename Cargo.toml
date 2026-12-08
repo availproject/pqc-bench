@@ -9,6 +9,10 @@ rust-version = "1.96"
 authors = ["Anjan Roy"]
 publish = false
 
+[profile.release]
+codegen-units = 1
+lto = "fat"
+
 [workspace.dependencies]
 slh-dsa = { path = "crates/slh-dsa", default-features = false }
 slh-dsa-circuit = { path = "crates/circuit" }
