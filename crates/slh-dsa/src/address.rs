@@ -291,7 +291,7 @@ impl ForsRootsAddress {
 mod tests {
     use super::ADDRESS_LANE_COUNT;
     use super::{ChainIndex, ChainStep, HypertreeAddress, KeypairIndex, LayerIndex, NodeHeight, NodeIndex, TreeIndex};
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
     use std::boxed::Box;
     use std::error::Error;
 
@@ -317,7 +317,7 @@ mod tests {
 
     #[test]
     fn tree_index_splits_into_high_bits_parent_and_low_bits_leaf() {
-        let (parent, leaf) = TreeIndex::new(0b1011_0110_1110).split_into_parent_and_leaf::<Shake128sSimple>();
+        let (parent, leaf) = TreeIndex::new(0b1011_0110_1110).split_into_parent_and_leaf::<Shake128s>();
         assert_eq!(parent, TreeIndex::new(0b101));
         assert_eq!(leaf, KeypairIndex::new(0b1_0110_1110));
     }

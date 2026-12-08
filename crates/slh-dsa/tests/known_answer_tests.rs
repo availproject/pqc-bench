@@ -1,4 +1,4 @@
-use slh_dsa::{Context, NativeKeccak, PublicKey, Shake128sSimple, Signature};
+use slh_dsa::{Context, NativeKeccak, PublicKey, Shake128s, Signature};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use std::error::Error;
 
@@ -30,8 +30,8 @@ impl VerificationCandidate {
 
     fn verdict(&self) -> ExpectedVerdict {
         let (Ok(public_key), Ok(signature)) = (
-            PublicKey::<Shake128sSimple>::from_bytes(&self.public_key),
-            Signature::<Shake128sSimple>::from_bytes(&self.signature),
+            PublicKey::<Shake128s>::from_bytes(&self.public_key),
+            Signature::<Shake128s>::from_bytes(&self.signature),
         ) else {
             return ExpectedVerdict::Rejected;
         };

@@ -1,11 +1,11 @@
-use slh_dsa::Shake128sSimple;
+use slh_dsa::Shake128s;
 use slh_dsa_circuit::{Verdict, VerificationRequest};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use slh_dsa_sp1_host::Sp1Executor;
 use std::error::Error;
 
 struct ExecutionFixture {
-    executor: Sp1Executor<Shake128sSimple>,
+    executor: Sp1Executor<Shake128s>,
     vectors: Vec<SignatureVerificationVector>,
 }
 

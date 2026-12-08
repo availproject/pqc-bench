@@ -59,12 +59,12 @@ impl core::error::Error for SignatureLengthError {}
 #[cfg(test)]
 mod tests {
     use super::Signature;
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
 
     #[test]
     fn signature_with_wrong_length_is_rejected() {
-        assert!(Signature::<Shake128sSimple>::from_bytes(&[0; 7855]).is_err());
-        assert!(Signature::<Shake128sSimple>::from_bytes(&[0; 7857]).is_err());
-        assert!(Signature::<Shake128sSimple>::from_bytes(&[0; 7856]).is_ok());
+        assert!(Signature::<Shake128s>::from_bytes(&[0; 7855]).is_err());
+        assert!(Signature::<Shake128s>::from_bytes(&[0; 7857]).is_err());
+        assert!(Signature::<Shake128s>::from_bytes(&[0; 7856]).is_ok());
     }
 }

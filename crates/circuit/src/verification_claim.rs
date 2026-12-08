@@ -133,7 +133,7 @@ impl core::error::Error for PublicValuesDecodingError {}
 mod tests {
     use super::{PublicValuesDecodingError, Verdict, VerificationClaim};
     use crate::committed_context::CommittedContext;
-    use slh_dsa::Shake128sSimple;
+    use slh_dsa::Shake128s;
     use std::boxed::Box;
     use std::error::Error;
     use std::vec::Vec;
@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn claim_survives_public_values_round_trip() -> Result<(), Box<dyn Error>> {
         let claim = ClaimFixture::new(CONTEXT_HEX)?.claim(Verdict::Accepted);
-        let decoded = VerificationClaim::from_public_values::<Shake128sSimple>(&claim.to_public_values())?;
+        let decoded = VerificationClaim::from_public_values::<Shake128s>(&claim.to_public_values())?;
         assert_eq!(decoded, claim);
         Ok(())
     }
@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn claim_with_empty_context_survives_public_values_round_trip() -> Result<(), Box<dyn Error>> {
         let claim = ClaimFixture::new("")?.claim(Verdict::Accepted);
-        let decoded = VerificationClaim::from_public_values::<Shake128sSimple>(&claim.to_public_values())?;
+        let decoded = VerificationClaim::from_public_values::<Shake128s>(&claim.to_public_values())?;
         assert_eq!(decoded, claim);
         Ok(())
     }
@@ -188,19 +188,19 @@ mod tests {
 
     #[test]
     fn unknown_verdict_byte_is_rejected() {
-        let decoded = VerificationClaim::from_public_values::<Shake128sSimple>(&[2; 40]);
+        let decoded = VerificationClaim::from_public_values::<Shake128s>(&[2; 40]);
         assert_eq!(decoded, Err(PublicValuesDecodingError::UnknownVerdict { verdict_byte: 2 }));
     }
 
     #[test]
     fn public_values_shorter_than_public_key_are_rejected() {
-        let decoded = VerificationClaim::from_public_values::<Shake128sSimple>(&[1; 20]);
+        let decoded = VerificationClaim::from_public_values::<Shake128s>(&[1; 20]);
         assert_eq!(decoded, Err(PublicValuesDecodingError::TruncatedPublicKey { actual_byte_length: 19 }));
     }
 
     #[test]
     fn public_values_without_context_length_are_rejected() {
-        let decoded = VerificationClaim::from_public_values::<Shake128sSimple>(&[1; 33]);
+        let decoded = VerificationClaim::from_public_values::<Shake128s>(&[1; 33]);
         assert_eq!(decoded, Err(PublicValuesDecodingError::MissingContextLength));
     }
 
@@ -208,7 +208,7 @@ mod tests {
     fn public_values_shorter_than_declared_context_are_rejected() {
         let mut public_values = std::vec![1; 33];
         public_values.extend_from_slice(&[5, 0, 0]);
-        let decoded = VerificationClaim::from_public_values::<Shake128sSimple>(&public_values);
+        let decoded = VerificationClaim::from_public_values::<Shake128s>(&public_values);
         assert_eq!(
             decoded,
             Err(PublicValuesDecodingError::TruncatedContext {

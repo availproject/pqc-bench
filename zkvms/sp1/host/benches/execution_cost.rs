@@ -1,4 +1,4 @@
-use slh_dsa::Shake128sSimple;
+use slh_dsa::Shake128s;
 use slh_dsa_circuit::{Verdict, VerificationRequest};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use slh_dsa_sp1_host::{Sp1Execution, Sp1Executor};
@@ -25,7 +25,7 @@ impl CostSummary {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let executor = Sp1Executor::<Shake128sSimple>::new();
+    let executor = Sp1Executor::<Shake128s>::new();
     let mut executions = Vec::new();
     let accepted_external_vectors = SignatureVerificationVector::slh_dsa_shake_128s()?
         .into_iter()

@@ -69,7 +69,7 @@ impl VerificationRequest {
 mod tests {
     use super::VerificationRequest;
     use crate::verification_claim::Verdict;
-    use slh_dsa::{NativeKeccak, Shake128sSimple};
+    use slh_dsa::{NativeKeccak, Shake128s};
     use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
     use std::boxed::Box;
     use std::error::Error;
@@ -107,7 +107,7 @@ mod tests {
     #[test]
     fn valid_signature_gives_accepted_claim_with_public_key_context_and_message() -> Result<(), Box<dyn Error>> {
         let fixture = RequestFixture::new()?;
-        let claim = fixture.request()?.evaluate::<Shake128sSimple, NativeKeccak>(NativeKeccak::new());
+        let claim = fixture.request()?.evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new());
         assert_eq!(claim.verdict(), Verdict::Accepted);
         assert_eq!(claim.public_key(), fixture.vector.public_key());
         assert_eq!(claim.context(), fixture.context.as_slice());
@@ -119,7 +119,7 @@ mod tests {
     fn modified_context_gives_rejected_claim() -> Result<(), Box<dyn Error>> {
         let mut fixture = RequestFixture::new()?;
         fixture.context.push(0);
-        let claim = fixture.request()?.evaluate::<Shake128sSimple, NativeKeccak>(NativeKeccak::new());
+        let claim = fixture.request()?.evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new());
         assert_eq!(claim.verdict(), Verdict::Rejected);
         Ok(())
     }
@@ -143,10 +143,7 @@ mod tests {
             fixture.context.clone(),
             signature,
         )?;
-        assert_eq!(
-            request.evaluate::<Shake128sSimple, NativeKeccak>(NativeKeccak::new()).verdict(),
-            Verdict::Rejected
-        );
+        assert_eq!(request.evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new()).verdict(), Verdict::Rejected);
         Ok(())
     }
 
@@ -161,10 +158,7 @@ mod tests {
             fixture.context.clone(),
             fixture.vector.signature().to_vec(),
         )?;
-        assert_eq!(
-            request.evaluate::<Shake128sSimple, NativeKeccak>(NativeKeccak::new()).verdict(),
-            Verdict::Rejected
-        );
+        assert_eq!(request.evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new()).verdict(), Verdict::Rejected);
         Ok(())
     }
 }

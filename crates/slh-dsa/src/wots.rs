@@ -70,7 +70,7 @@ impl<'signature, Parameters: ParameterSet> WotsSignature<'signature, Parameters>
 mod tests {
     use super::WotsMessage;
     use crate::parameter_set::HashNode;
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
     use std::boxed::Box;
     use std::error::Error;
     use std::vec::Vec;
@@ -87,7 +87,7 @@ mod tests {
         }
 
         fn digits(&self) -> Vec<u32> {
-            WotsMessage::<Shake128sSimple>::new(&self.message).chain_start_digits().collect()
+            WotsMessage::<Shake128s>::new(&self.message).chain_start_digits().collect()
         }
     }
 

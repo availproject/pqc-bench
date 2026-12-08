@@ -135,7 +135,7 @@ mod tests {
     use crate::native_keccak::NativeKeccak;
     use crate::parameter_set::HashNode;
     use crate::public_key::PublicKey;
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
     use sha3::Shake256;
     use sha3::digest::{ExtendableOutput, Update, XofReader};
     use std::boxed::Box;
@@ -146,7 +146,7 @@ mod tests {
     const RIGHT_NODE_HEX: &str = "2fd81a25ccb148032dcd739936737f2d";
 
     struct HashingFixture {
-        public_key: PublicKey<Shake128sSimple>,
+        public_key: PublicKey<Shake128s>,
         left_node: [u64; 2],
         right_node: [u64; 2],
     }
@@ -160,7 +160,7 @@ mod tests {
             })
         }
 
-        fn hasher(&self) -> TweakableHasher<Shake128sSimple, NativeKeccak> {
+        fn hasher(&self) -> TweakableHasher<Shake128s, NativeKeccak> {
             TweakableHasher::new(&self.public_key, NativeKeccak::new())
         }
 

@@ -64,7 +64,7 @@ mod tests {
     use crate::native_keccak::NativeKeccak;
     use crate::parameter_set::HashNode;
     use crate::public_key::PublicKey;
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
     use crate::tweakable_hash::TweakableHasher;
     use std::boxed::Box;
     use std::error::Error;
@@ -74,7 +74,7 @@ mod tests {
     const SIBLINGS_HEX: &str = "2fd81a25ccb148032dcd739936737f2d33b3c07507e4201748494d832b6ee2a6";
 
     struct PathFixture {
-        hasher: TweakableHasher<Shake128sSimple, NativeKeccak>,
+        hasher: TweakableHasher<Shake128s, NativeKeccak>,
         leaf: [u64; 2],
         first_sibling: [u64; 2],
         second_sibling: [u64; 2],
@@ -99,7 +99,7 @@ mod tests {
     fn odd_leaf_index_puts_sibling_on_the_left_then_even_parent_puts_it_on_the_right() -> Result<(), Box<dyn Error>> {
         let fixture = PathFixture::new()?;
         let tree_address = HypertreeAddress::new(LayerIndex::new(2), TreeIndex::new(9)).tree_node();
-        let path = AuthenticationPath::<Shake128sSimple>::new(&fixture.siblings, 2).ok_or("path length")?;
+        let path = AuthenticationPath::<Shake128s>::new(&fixture.siblings, 2).ok_or("path length")?;
 
         let mut first_parent_address = tree_address;
         first_parent_address.set_node(NodeHeight::new(1), NodeIndex::new(2));
@@ -114,6 +114,6 @@ mod tests {
 
     #[test]
     fn path_with_wrong_length_is_rejected() {
-        assert!(AuthenticationPath::<Shake128sSimple>::new(&[0; 31], 2).is_none());
+        assert!(AuthenticationPath::<Shake128s>::new(&[0; 31], 2).is_none());
     }
 }

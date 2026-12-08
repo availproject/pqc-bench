@@ -135,7 +135,7 @@ SP1 proving needs a large amount of memory.
 ```bash
 # CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
 
-sp1/prove_compressed/shake_128s_simple
+sp1/prove_compressed/shake_128s
                         time:   [94.124 s 94.776 s 95.459 s]
 ```
 
@@ -167,7 +167,7 @@ It runs each permutation in the SP1 Keccak precompile, which costs much less to 
 ```rust
 #![no_main]
 
-use slh_dsa::{Context, PublicKey, Shake128sSimple, Signature};
+use slh_dsa::{Context, PublicKey, Shake128s, Signature};
 use slh_dsa_sp1_guest::Sp1Keccak;
 
 sp1_zkvm::entrypoint!(main);
@@ -178,9 +178,9 @@ fn main() {
     let context_bytes = sp1_zkvm::io::read_vec();
     let signature_bytes = sp1_zkvm::io::read_vec();
 
-    let public_key = PublicKey::<Shake128sSimple>::from_bytes(&public_key_bytes);
+    let public_key = PublicKey::<Shake128s>::from_bytes(&public_key_bytes);
     let context = Context::new(&context_bytes);
-    let signature = Signature::<Shake128sSimple>::from_bytes(&signature_bytes);
+    let signature = Signature::<Shake128s>::from_bytes(&signature_bytes);
     let is_valid = match (public_key, context, signature) {
         (Ok(public_key), Ok(context), Ok(signature)) => public_key.verify(&message, context, &signature, Sp1Keccak),
         (Err(_), _, _) | (_, Err(_), _) | (_, _, Err(_)) => false,

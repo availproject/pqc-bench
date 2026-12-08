@@ -71,7 +71,7 @@ impl<'signature, Parameters: ParameterSet> ForsSignature<'signature, Parameters>
 #[cfg(test)]
 mod tests {
     use super::ForsMessage;
-    use crate::shake_128s_simple::Shake128sSimple;
+    use crate::shake_128s::Shake128s;
     use std::boxed::Box;
     use std::error::Error;
     use std::vec::Vec;
@@ -88,10 +88,7 @@ mod tests {
         }
 
         fn leaf_indices(&self) -> Result<Vec<u32>, Box<dyn Error>> {
-            Ok(ForsMessage::<Shake128sSimple>::new(&self.digest)
-                .ok_or("digest length")?
-                .leaf_indices()
-                .collect())
+            Ok(ForsMessage::<Shake128s>::new(&self.digest).ok_or("digest length")?.leaf_indices().collect())
         }
     }
 
@@ -117,6 +114,6 @@ mod tests {
 
     #[test]
     fn digest_with_wrong_length_is_rejected() {
-        assert!(ForsMessage::<Shake128sSimple>::new(&[0; 20]).is_none());
+        assert!(ForsMessage::<Shake128s>::new(&[0; 20]).is_none());
     }
 }
