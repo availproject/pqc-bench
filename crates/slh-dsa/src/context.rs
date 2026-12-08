@@ -28,7 +28,8 @@ impl<'context> Context<'context> {
         self.bytes
     }
 
-    pub(crate) fn byte_length(&self) -> u8 {
+    #[must_use]
+    pub fn byte_length(&self) -> u8 {
         self.byte_length
     }
 }

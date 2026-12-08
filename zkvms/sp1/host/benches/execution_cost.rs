@@ -27,11 +27,19 @@ impl CostSummary {
 fn main() -> Result<(), Box<dyn Error>> {
     let executor = Sp1Executor::<Shake128sSimple>::new();
     let mut executions = Vec::new();
-    let accepted_internal_vectors = SignatureVerificationVector::slh_dsa_shake_128s()?
+    let accepted_external_vectors = SignatureVerificationVector::slh_dsa_shake_128s()?
         .into_iter()
-        .filter(|vector| vector.interface() == &SignatureInterface::Internal && vector.expected_verdict() == ExpectedVerdict::Accepted);
-    for vector in accepted_internal_vectors {
-        let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), vector.signature().to_vec());
+        .filter(|vector| matches!(vector.interface(), SignatureInterface::External { .. }) && vector.expected_verdict() == ExpectedVerdict::Accepted);
+    for vector in accepted_external_vectors {
+        let SignatureInterface::External { context } = vector.interface() else {
+            return Err("known answer vector is not external".into());
+        };
+        let request = VerificationRequest::new(
+            vector.public_key().to_vec(),
+            vector.message().to_vec(),
+            context.clone(),
+            vector.signature().to_vec(),
+        )?;
         let execution = executor.execute(&request)?;
         if execution.claim().verdict() != Verdict::Accepted {
             return Err("known answer vector was rejected inside the SP1 guest".into());

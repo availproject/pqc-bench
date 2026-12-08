@@ -4,6 +4,7 @@ extern crate alloc;
 #[cfg(test)]
 extern crate std;
 
+mod committed_context;
 mod verification_claim;
 mod verification_request;
 

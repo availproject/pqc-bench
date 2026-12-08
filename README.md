@@ -23,9 +23,20 @@ The repository has these parts:
 | `zkvms/sp1/host` | `slh-dsa-sp1-host` | SP1 host that builds the guest, executes it, and proves it. |
 | `kats` | none | KAT vectors from the reference implementation, with only the fields that verify uses. |
 
-The SP1 guest reads three byte vectors from its input: the public key, the message, and the signature.
-The guest commits these public values: one verdict byte (1 for accepted, 0 for rejected), then the public key, then the message.
+The SP1 guest reads four byte vectors from its input: the public key, the message, the context string, and the signature.
+The guest verifies the signature with the FIPS 205 pure SLH-DSA verify function, `slh_verify`.
+The guest commits these public values:
+
+1. One verdict byte: 1 for accepted, 0 for rejected.
+2. The public key.
+3. One byte with the length of the context string.
+4. The context string.
+5. The message.
+
 A signature or public key with a wrong length gives a rejected verdict.
+FIPS 205 permits a context string of at most 255 bytes.
+`VerificationRequest::new` returns an error for a longer context string, so the host refuses it before the guest starts.
+If the guest input has a longer context string, the guest commits no public values, and the decoding of the public values fails.
 
 The SP1 guest calls the SP1 Keccak permutation precompile for every SHAKE256 permutation.
 The hash nodes and the hash addresses stay in Keccak lane format, so the guest does not convert bytes for each hash.
@@ -156,7 +167,7 @@ It runs each permutation in the SP1 Keccak precompile, which costs much less to 
 ```rust
 #![no_main]
 
-use slh_dsa::{PublicKey, Shake128sSimple, Signature};
+use slh_dsa::{Context, PublicKey, Shake128sSimple, Signature};
 use slh_dsa_sp1_guest::Sp1Keccak;
 
 sp1_zkvm::entrypoint!(main);
@@ -164,25 +175,33 @@ sp1_zkvm::entrypoint!(main);
 fn main() {
     let public_key_bytes = sp1_zkvm::io::read_vec();
     let message = sp1_zkvm::io::read_vec();
+    let context_bytes = sp1_zkvm::io::read_vec();
     let signature_bytes = sp1_zkvm::io::read_vec();
 
     let public_key = PublicKey::<Shake128sSimple>::from_bytes(&public_key_bytes);
+    let context = Context::new(&context_bytes);
     let signature = Signature::<Shake128sSimple>::from_bytes(&signature_bytes);
-    let is_valid = match (public_key, signature) {
-        (Ok(public_key), Ok(signature)) => public_key.verify(&message, &signature, Sp1Keccak),
-        (Err(_), _) | (_, Err(_)) => false,
+    let is_valid = match (public_key, context, signature) {
+        (Ok(public_key), Ok(context), Ok(signature)) => public_key.verify(&message, context, &signature, Sp1Keccak),
+        (Err(_), _, _) | (_, Err(_), _) | (_, _, Err(_)) => false,
     };
 
     sp1_zkvm::io::commit(&is_valid);
     sp1_zkvm::io::commit_slice(&public_key_bytes);
+    sp1_zkvm::io::commit(&context_bytes);
     sp1_zkvm::io::commit_slice(&message);
 }
 ```
 
 `from_bytes` returns an error when the public key or the signature has a wrong length.
-The guest commits the public key and the message, so the proof shows which inputs the result is for.
+`Context::new` returns an error when the context string is longer than 255 bytes.
+Use `Context::empty()` when the signer used no context string.
+Use `verify_internal` only to verify a signature from the FIPS 205 internal interface, `slh_sign_internal`.
 
-On the host, write the three byte vectors in the same order as the guest reads them:
+The guest commits the public key, the context string, and the message, so the proof shows which inputs the result is for.
+`commit` writes the length of the context string before its bytes, so the public values show where the context string stops and the message starts.
+
+On the host, write the four byte vectors in the same order as the guest reads them:
 
 ```rust
 use sp1_sdk::SP1Stdin;
@@ -190,5 +209,6 @@ use sp1_sdk::SP1Stdin;
 let mut stdin = SP1Stdin::new();
 stdin.write_vec(public_key_bytes);
 stdin.write_vec(message);
+stdin.write_vec(context_bytes);
 stdin.write_vec(signature_bytes);
 ```

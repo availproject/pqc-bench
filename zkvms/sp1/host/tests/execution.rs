@@ -15,17 +15,25 @@ impl ExecutionFixture {
             executor: Sp1Executor::new(),
             vectors: SignatureVerificationVector::slh_dsa_shake_128s()?
                 .into_iter()
-                .filter(|vector| vector.interface() == &SignatureInterface::Internal)
+                .filter(|vector| matches!(vector.interface(), SignatureInterface::External { .. }))
                 .collect(),
         })
     }
 }
 
 #[test]
-fn guest_gives_expected_verdict_for_every_internal_vector_and_commits_its_inputs() -> Result<(), Box<dyn Error>> {
+fn guest_gives_expected_verdict_for_every_external_vector_and_commits_its_inputs() -> Result<(), Box<dyn Error>> {
     let fixture = ExecutionFixture::new()?;
     for vector in &fixture.vectors {
-        let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), vector.signature().to_vec());
+        let SignatureInterface::External { context } = vector.interface() else {
+            return Err("vector is not external".into());
+        };
+        let request = VerificationRequest::new(
+            vector.public_key().to_vec(),
+            vector.message().to_vec(),
+            context.clone(),
+            vector.signature().to_vec(),
+        )?;
         let execution = fixture.executor.execute(&request)?;
         let expected_verdict = match vector.expected_verdict() {
             ExpectedVerdict::Accepted => Verdict::Accepted,
@@ -39,6 +47,7 @@ fn guest_gives_expected_verdict_for_every_internal_vector_and_commits_its_inputs
             vector.reason()
         );
         assert_eq!(execution.claim().public_key(), vector.public_key());
+        assert_eq!(execution.claim().context(), context.as_slice());
         assert_eq!(execution.claim().message(), vector.message());
     }
     Ok(())

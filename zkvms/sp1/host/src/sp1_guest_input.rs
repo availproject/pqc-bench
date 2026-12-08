@@ -10,6 +10,7 @@ impl Sp1GuestInput {
         let mut stdin = SP1Stdin::new();
         stdin.write_vec(request.public_key().to_vec());
         stdin.write_vec(request.message().to_vec());
+        stdin.write_vec(request.context().to_vec());
         stdin.write_vec(request.signature().to_vec());
         Self { stdin }
     }

@@ -11,9 +11,12 @@ const PROVING_SAMPLE_SIZE: usize = 10;
 fn main() -> Result<(), Box<dyn Error>> {
     let vector = SignatureVerificationVector::slh_dsa_shake_128s()?
         .into_iter()
-        .find(|vector| vector.interface() == &SignatureInterface::Internal && vector.expected_verdict() == ExpectedVerdict::Accepted)
-        .ok_or("no accepted internal vector")?;
-    let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), vector.signature().to_vec());
+        .find(|vector| matches!(vector.interface(), SignatureInterface::External { .. }) && vector.expected_verdict() == ExpectedVerdict::Accepted)
+        .ok_or("no accepted external vector")?;
+    let SignatureInterface::External { context } = vector.interface().clone() else {
+        return Err("known answer vector is not external".into());
+    };
+    let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), context, vector.signature().to_vec())?;
     let prover = Sp1Prover::<Shake128sSimple>::new()?;
 
     let mut criterion = Criterion::default().sample_size(PROVING_SAMPLE_SIZE).configure_from_args();
