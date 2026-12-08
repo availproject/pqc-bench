@@ -31,6 +31,14 @@ lint: ## Run the rust-standards checker and strict clippy
 sp1-guest: ## Compile the SP1 guest ELF with the succinct toolchain
 	cd zkvms/sp1/guest && cargo prove build
 
+.PHONY: test-sp1
+test-sp1: ## Execute every known answer vector inside the SP1 guest (no proving)
+	cargo test -p slh-dsa-sp1-host --release
+
+.PHONY: check-sp1-cuda
+check-sp1-cuda: ## Type-check the SP1 host with the CUDA proving backend
+	cargo check -p slh-dsa-sp1-host --all-targets --features cuda
+
 .PHONY: clean
 clean: ## Remove build artifacts
 	cargo clean

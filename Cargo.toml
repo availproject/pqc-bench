@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/circuit", "crates/kat", "crates/slh-dsa", "zkvms/sp1/guest"]
+members = ["crates/circuit", "crates/kat", "crates/slh-dsa", "zkvms/sp1/guest", "zkvms/sp1/host"]
 resolver = "3"
 
 [workspace.package]
@@ -17,6 +17,8 @@ slh-dsa-kat = { path = "crates/kat" }
 const-hex = { version = "=1.20.0", default-features = false }
 keccak = { version = "=0.2.2", default-features = false }
 sha3 = { version = "=0.10.8", default-features = false }
+sp1-build = "=6.10.0"
+sp1-sdk = "=6.10.0"
 sp1-zkvm = "=6.10.0"
 
 [workspace.lints.rust]
