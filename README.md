@@ -38,7 +38,10 @@ You need these tools:
    CI uses Rust 1.100.1.
 2. The SP1 toolchain v6.10.0.
    The SP1 host compiles the guest program with it.
-3. GNU Make, for the recipes in the `Makefile`.
+3. The Protocol Buffers compiler, `protoc`.
+   The SP1 SDK build scripts use it.
+   On Debian or Ubuntu, install the `protobuf-compiler` package.
+4. GNU Make, for the recipes in the `Makefile`.
 
 Install the SP1 toolchain v6.10.0 with these commands:
 
