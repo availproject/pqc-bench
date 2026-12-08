@@ -1,41 +1,19 @@
 # slh-dsa.zk
 
-## Proof on the Succinct Prover Network
+> [!IMPORTANT]
+> **SLH-DSA-SHAKE-128s verification, [proved on the Succinct Prover Network](https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278) for 0.05 USD.**
+>
+> | Input | Cycles | Prover gas | Proof time | Cost |
+> | :-- | --: | --: | --: | --: |
+> | [ACVP case 337](kats/slh-dsa-shake-128s-sigver.kat#L1), 14437 B | 1348568 | 4165390 PGU | 13 s | 0.4569 PROVE |
 
-On 2026-12-08, the Succinct Prover Network made a compressed STARK proof of one SLH-DSA-SHAKE-128s signature verification in SP1.
-The host verified the proof, and the committed verdict is "accepted".
-The example `prove_on_spn` sent the request, as [Proving on the Succinct Prover Network](#proving-on-the-succinct-prover-network) shows.
-
-Proof request: [0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278](https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278)
-
-The input is NIST ACVP test case 337 in `kats/slh-dsa-shake-128s-sigver.kat`.
-It is a pure SLH-DSA vector that must verify.
-
-| Input | Size |
-| --- | ---: |
-| Public key | 32 bytes |
-| Message | 6408 bytes |
-| Context string | 141 bytes |
-| Signature | 7856 bytes |
-| Total | 14437 bytes |
-
-The network charges this cost: base fee + prover gas units (PGU) × price per PGU.
-
-| Item | Value |
-| --- | ---: |
-| Proof mode | Compressed |
-| RISC-V cycles | 1348568 |
-| Prover gas | 4165390 PGU |
-| Price per PGU | 0.00000000037 PROVE (0.37 PROVE for each billion PGU) |
-| PGU fee | 0.0015411943 PROVE |
-| Base fee | 0.455373 PROVE |
-| Total cost | 0.4569141943 PROVE |
-| Total cost in USD | 0.0497 USD, at 0.108795 USD for each PROVE |
-| Time from request to proof | 13 seconds |
-
-The base fee is 99.7 % of the total cost, so the size of the computation has almost no effect on the price.
-The PROVE price comes from CoinGecko at 2026-12-08 11:16 UTC.
-The cost comes from the formula and the request details, because the network did not settle the request when this section was written.
+> [!NOTE]
+> - **Input:** public key 32 B, message 6408 B, context 141 B, signature 7856 B.
+> - **Proof:** compressed STARK on SP1, with the verdict "accepted".
+> - **Cost:** [base fee + PGU × price per PGU](https://docs.succinct.xyz/docs/sp1/prover-network/faq) = 0.455373 + 4165390 × 0.37 × 10⁻⁹ = 0.4569 PROVE.
+>   The request was not settled yet, so this value comes from the formula.
+> - **USD:** at [0.108795 USD per PROVE](https://www.coingecko.com/en/coins/succinct) on 2026-12-08 11:16 UTC.
+> - **Reproduce:** see [Proving on the Succinct Prover Network](#proving-on-the-succinct-prover-network).
 
 ## Overview
 
