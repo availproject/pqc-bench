@@ -33,5 +33,9 @@ name = "proving_time"
 harness = false
 required-features = ["proving"]
 
+[[example]]
+name = "prove_on_spn"
+required-features = ["network"]
+
 [lints]
 workspace = true
