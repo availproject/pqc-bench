@@ -43,6 +43,10 @@ test-sp1: ## Execute every known answer vector inside the SP1 guest (no proving)
 check-sp1-cuda: ## Type-check the SP1 host with the CUDA proving backend
 	cargo check -p slh-dsa-sp1-host --all-targets --features cuda
 
+.PHONY: check-sp1-network
+check-sp1-network: ## Type-check the SP1 host with the prover network backend
+	cargo check -p slh-dsa-sp1-host --all-targets --features network
+
 .PHONY: bench-sp1-execution
 bench-sp1-execution: ## Report SP1 instruction, syscall and gas cost of verify (no proving)
 	cargo bench -p slh-dsa-sp1-host --bench execution_cost
@@ -54,6 +58,10 @@ bench-sp1-prove-cpu: ## Benchmark SP1 compressed proving time on CPU (run on a p
 .PHONY: bench-sp1-prove-cuda
 bench-sp1-prove-cuda: ## Benchmark SP1 compressed proving time on a CUDA GPU (run on a proving machine)
 	cargo bench -p slh-dsa-sp1-host --bench proving_time --features proving,cuda
+
+.PHONY: prove-sp1-spn
+prove-sp1-spn: ## Send one proof request to the Succinct Prover Network and print the explorer link (needs NETWORK_PRIVATE_KEY)
+	cargo run -p slh-dsa-sp1-host --release --features network --example prove_on_spn
 
 .PHONY: clean
 clean: ## Remove build artifacts
