@@ -1,4 +1,6 @@
+use crate::address::ADDRESS_LANE_COUNT;
 use crate::keccak::LANE_BYTE_LENGTH;
+use crate::shake256::SHAKE256_RATE_BYTE_LENGTH;
 use core::mem::size_of;
 
 const WINTERNITZ_PARAMETER: usize = 16;
@@ -6,6 +8,7 @@ const WINTERNITZ_LOG2: usize = 4;
 const BITS_PER_BYTE: usize = 8;
 const PUBLIC_KEY_NODE_COUNT: usize = 2;
 const RANDOMIZER_NODE_COUNT: usize = 1;
+const LARGEST_SINGLE_BLOCK_NODE_COUNT: usize = 3;
 const MAXIMUM_TREE_INDEX_BIT_LENGTH: usize = 64;
 const MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH: usize = 32;
 pub(crate) const MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH: usize = 64;
@@ -66,5 +69,7 @@ pub trait ParameterSet {
         assert!(Self::XMSS_TREE_HEIGHT < MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH);
         assert!(Self::FORS_TREE_HEIGHT < MAXIMUM_TREE_NODE_INDEX_BIT_LENGTH);
         assert!(Self::MESSAGE_DIGEST_BYTE_LENGTH <= MAXIMUM_MESSAGE_DIGEST_BYTE_LENGTH);
+        assert!(Self::NODE_BYTE_LENGTH.is_multiple_of(LANE_BYTE_LENGTH));
+        assert!(LARGEST_SINGLE_BLOCK_NODE_COUNT * Self::NODE_BYTE_LENGTH + ADDRESS_LANE_COUNT * LANE_BYTE_LENGTH < SHAKE256_RATE_BYTE_LENGTH);
     };
 }

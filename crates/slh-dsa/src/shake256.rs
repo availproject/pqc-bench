@@ -1,6 +1,6 @@
 use crate::keccak::{KeccakPermutation, KeccakState, LANE_BYTE_LENGTH};
 
-const SHAKE256_RATE_BYTE_LENGTH: usize = 136;
+pub(crate) const SHAKE256_RATE_BYTE_LENGTH: usize = 136;
 pub(crate) const SHAKE_DOMAIN_SEPARATION_BYTE: u8 = 0x1f;
 pub(crate) const FINAL_PADDING_BYTE: u8 = 0x80;
 
@@ -37,6 +37,12 @@ impl RateOffset {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct SingleBlockShake256 {
+    state: KeccakState,
+    rate_offset: RateOffset,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Shake256Absorber<Permutation> {
     state: KeccakState,
@@ -49,6 +55,21 @@ pub struct Shake256Squeezer<Permutation> {
     state: KeccakState,
     rate_offset: RateOffset,
     permutation: Permutation,
+}
+
+impl SingleBlockShake256 {
+    pub(crate) fn write_lanes(&mut self, input_lanes: &[u64]) {
+        self.state.xor_lanes_at(self.rate_offset, input_lanes);
+        self.rate_offset = self.rate_offset.advanced_by(input_lanes.len() * LANE_BYTE_LENGTH);
+    }
+
+    pub(crate) fn finalize_into<Output: Default + AsMut<[u64]>, Permutation: KeccakPermutation>(mut self, permutation: Permutation) -> Output {
+        self.state.xor_shake_padding(self.rate_offset);
+        permutation.permute(&mut self.state);
+        let mut output = Output::default();
+        self.state.copy_lanes_from(RateOffset::default(), output.as_mut());
+        output
+    }
 }
 
 impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {

@@ -2,7 +2,7 @@ use crate::address::{ADDRESS_LANE_COUNT, ForsRootsAddress, ForsTreeAddress, Tree
 use crate::keccak::KeccakPermutation;
 use crate::parameter_set::ParameterSet;
 use crate::public_key::PublicKey;
-use crate::shake256::Shake256Absorber;
+use crate::shake256::{Shake256Absorber, SingleBlockShake256};
 use core::marker::PhantomData;
 
 pub(crate) trait HashAddress {
@@ -57,9 +57,10 @@ impl NodeSequenceAddress for WotsPublicKeyAddress {}
 
 impl NodeSequenceAddress for ForsRootsAddress {}
 
-pub(crate) struct TweakableHasher<Parameters, Permutation> {
+pub(crate) struct TweakableHasher<Parameters: ParameterSet, Permutation> {
+    public_seed: Parameters::Node,
+    permutation: Permutation,
     seeded_absorber: Shake256Absorber<Permutation>,
-    parameters: PhantomData<Parameters>,
 }
 
 pub(crate) struct NodeSequenceCompressor<Parameters, Permutation> {
@@ -72,15 +73,16 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
         let mut seeded_absorber = Shake256Absorber::new(permutation);
         seeded_absorber.absorb_lanes(public_key.seed().as_ref());
         Self {
+            public_seed: *public_key.seed(),
+            permutation,
             seeded_absorber,
-            parameters: PhantomData,
         }
     }
 
     pub(crate) fn hash_node<Address: SingleNodeAddress>(&self, address: &Address, node: &Parameters::Node) -> Parameters::Node {
-        let mut absorber = self.addressed_absorber(address);
-        absorber.absorb_lanes(node.as_ref());
-        absorber.finalize_into()
+        let mut sponge = self.addressed_single_block(address);
+        sponge.write_lanes(node.as_ref());
+        sponge.finalize_into(self.permutation)
     }
 
     pub(crate) fn hash_node_pair<Address: NodePairAddress>(
@@ -89,10 +91,10 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
         left_node: &Parameters::Node,
         right_node: &Parameters::Node,
     ) -> Parameters::Node {
-        let mut absorber = self.addressed_absorber(address);
-        absorber.absorb_lanes(left_node.as_ref());
-        absorber.absorb_lanes(right_node.as_ref());
-        absorber.finalize_into()
+        let mut sponge = self.addressed_single_block(address);
+        sponge.write_lanes(left_node.as_ref());
+        sponge.write_lanes(right_node.as_ref());
+        sponge.finalize_into(self.permutation)
     }
 
     pub(crate) fn node_sequence_compressor<Address: NodeSequenceAddress>(&self, address: &Address) -> NodeSequenceCompressor<Parameters, Permutation> {
@@ -100,6 +102,13 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
             absorber: self.addressed_absorber(address),
             parameters: PhantomData,
         }
+    }
+
+    fn addressed_single_block<Address: HashAddress>(&self, address: &Address) -> SingleBlockShake256 {
+        let mut sponge = SingleBlockShake256::default();
+        sponge.write_lanes(self.public_seed.as_ref());
+        sponge.write_lanes(address.address_lanes());
+        sponge
     }
 
     fn addressed_absorber<Address: HashAddress>(&self, address: &Address) -> Shake256Absorber<Permutation> {
