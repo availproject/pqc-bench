@@ -28,10 +28,7 @@ impl RateOffset {
 
     fn advanced_by(self, byte_count: usize) -> Self {
         Self {
-            byte_offset: self
-                .byte_offset
-                .saturating_add(byte_count)
-                .min(SHAKE256_RATE_BYTE_LENGTH),
+            byte_offset: self.byte_offset.saturating_add(byte_count).min(SHAKE256_RATE_BYTE_LENGTH),
         }
     }
 }
@@ -64,10 +61,7 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
         let mut unabsorbed = input;
         while !unabsorbed.is_empty() {
             self.permute_when_block_is_full();
-            let chunk_length = self
-                .rate_offset
-                .remaining_byte_count()
-                .min(unabsorbed.len());
+            let chunk_length = self.rate_offset.remaining_byte_count().min(unabsorbed.len());
             let (chunk, rest) = unabsorbed.split_at(chunk_length);
             self.state.xor_bytes_at(self.rate_offset, chunk);
             self.rate_offset = self.rate_offset.advanced_by(chunk_length);
@@ -78,10 +72,8 @@ impl<Permutation: KeccakPermutation> Shake256Absorber<Permutation> {
     #[must_use]
     pub fn finalize(mut self) -> Shake256Squeezer<Permutation> {
         self.permute_when_block_is_full();
-        self.state
-            .xor_bytes_at(self.rate_offset, &[SHAKE_DOMAIN_SEPARATION_BYTE]);
-        self.state
-            .xor_bytes_at(RateOffset::LAST_BYTE, &[FINAL_PADDING_BYTE]);
+        self.state.xor_bytes_at(self.rate_offset, &[SHAKE_DOMAIN_SEPARATION_BYTE]);
+        self.state.xor_bytes_at(RateOffset::LAST_BYTE, &[FINAL_PADDING_BYTE]);
         self.permutation.permute(&mut self.state);
         Shake256Squeezer {
             state: self.state,
@@ -183,11 +175,7 @@ mod tests {
         let expected = SqueezedOutput::from_sha3(&input.bytes);
         for split_position in 0..=LONGEST_INPUT_BYTE_LENGTH {
             let (head, tail) = input.bytes.split_at(split_position);
-            assert_eq!(
-                SqueezedOutput::from_sponge(&[head, tail]),
-                expected,
-                "split {split_position}"
-            );
+            assert_eq!(SqueezedOutput::from_sponge(&[head, tail]), expected, "split {split_position}");
         }
     }
 

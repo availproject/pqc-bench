@@ -14,7 +14,6 @@ impl NativeKeccak {
 
 impl KeccakPermutation for NativeKeccak {
     fn permute(self, state: &mut KeccakState) {
-        self.backend
-            .with_f1600(|keccak_f1600| keccak_f1600(state.lanes_mut()));
+        self.backend.with_f1600(|keccak_f1600| keccak_f1600(state.lanes_mut()));
     }
 }

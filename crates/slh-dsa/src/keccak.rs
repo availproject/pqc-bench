@@ -59,11 +59,7 @@ impl KeccakState {
     fn copy_bytes_one_by_one(&self, byte_offset: usize, output: &mut [u8]) {
         for (position, byte) in (byte_offset..).zip(output) {
             if let Some(lane) = self.lanes.get(position / LANE_BYTE_LENGTH) {
-                *byte = lane
-                    .to_le_bytes()
-                    .get(position % LANE_BYTE_LENGTH)
-                    .copied()
-                    .unwrap_or_default();
+                *byte = lane.to_le_bytes().get(position % LANE_BYTE_LENGTH).copied().unwrap_or_default();
             }
         }
     }
