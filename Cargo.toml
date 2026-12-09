@@ -1,8 +1,11 @@
 [workspace]
 members = [
+    "signatures/lean-xmss/core",
+    "signatures/lean-xmss/kat",
     "signatures/slh-dsa/circuit",
     "signatures/slh-dsa/core",
     "signatures/slh-dsa/kat",
+    "zkvms/leanvm/lean-xmss/host",
     "zkvms/sp1/slh-dsa/guest",
     "zkvms/sp1/slh-dsa/host",
 ]
@@ -12,7 +15,7 @@ resolver = "3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.96"
-authors = ["Anjan Roy"]
+authors = ["Anjan Roy","Rachit Anand Srivastava"]
 publish = false
 
 [profile.release]
@@ -20,6 +23,8 @@ codegen-units = 1
 lto = "fat"
 
 [workspace.dependencies]
+lean-xmss = { path = "signatures/lean-xmss/core", default-features = false }
+lean-xmss-kat = { path = "signatures/lean-xmss/kat" }
 slh-dsa = { path = "signatures/slh-dsa/core", default-features = false }
 slh-dsa-circuit = { path = "signatures/slh-dsa/circuit" }
 slh-dsa-kat = { path = "signatures/slh-dsa/kat" }
@@ -31,6 +36,16 @@ sha3 = { version = "=0.10.8", default-features = false }
 sp1-build = "=6.10.0"
 sp1-sdk = "=6.10.0"
 sp1-zkvm = "=6.10.0"
+
+# leanVM at main on 2026-12-08: https://github.com/leanEthereum/leanVM/commit/7ae421fbc928e4e561daef4afee31d809a3e180d
+aggregation = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+experimental_dispatch = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+isa = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+lean_vm = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+leanvm-lean-xmss = { package = "lean_xmss", git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d", default-features = false }
+stable_lean_vm_core = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+verifier = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+zkdsl_compiler = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

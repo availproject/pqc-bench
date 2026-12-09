@@ -1,0 +1,133 @@
+//! The hint streams of the GRANDPA justification program.
+
+use crate::grandpa_program::{LX_DIGIT_GROUP, LX_WINDOW};
+use crate::leanvm_cells::{cell, cell_of_prefix, count};
+use crate::leanvm_host_error::LeanVmHostError;
+use lean_xmss::{AuthoritySet, GRANDPA_PRECOMMIT_PAYLOAD_BYTE_LENGTH, GrandpaJustification, Message, PUBLIC_KEY_BYTE_LENGTH, PublicKey, Signature};
+use leanvm_lean_xmss::internals as lean_xmss_internals;
+use std::collections::BTreeMap;
+use verifier::E;
+
+/// The cells the program reads the 53-byte payload from: four, zero-padded.
+const PAYLOAD_CELLS: usize = 4;
+const _: () = assert!(GRANDPA_PRECOMMIT_PAYLOAD_BYTE_LENGTH <= 16 * PAYLOAD_CELLS);
+
+/// Hint streams by name, each a list of entries in the order the program pops them.
+#[derive(Debug, Default)]
+pub(crate) struct HintStreams(BTreeMap<&'static str, Vec<Vec<E>>>);
+
+impl HintStreams {
+    fn push(&mut self, name: &'static str, entry: Vec<E>) {
+        self.0.entry(name).or_default().push(entry);
+    }
+
+    /// The streams as a prover takes them.
+    pub(crate) fn witness(&self) -> Vec<(String, Vec<Vec<E>>)> {
+        self.0.iter().map(|(name, entries)| ((*name).to_owned(), entries.clone())).collect()
+    }
+}
+
+fn hint_error(reason: &str) -> LeanVmHostError {
+    LeanVmHostError::Proving { reason: reason.to_owned() }
+}
+
+fn count_cell(exponent: usize) -> Result<E, LeanVmHostError> {
+    count(exponent).ok_or_else(|| hint_error("count past the exponent range"))
+}
+
+/// The program's streams for `justification` over `authorities`.
+///
+/// It checks nothing: a justification the host would refuse makes streams the program must refuse, which is what the
+/// prover's tests feed it. Each signer's gap is `g^{i_j} / g^{i_{j-1} + 1}`, a field element whatever the indices are.
+pub(crate) fn justification_hints(authorities: &AuthoritySet, justification: &GrandpaJustification) -> Result<HintStreams, LeanVmHostError> {
+    let mut streams = HintStreams::default();
+    for public_key in authorities.public_keys() {
+        let bytes = public_key.to_bytes();
+        let (root_bytes, public_param_bytes) = bytes.split_at(16);
+        let cells = [root_bytes, public_param_bytes].map(cell_of_prefix);
+        let [Some(root), Some(public_param)] = cells else {
+            return Err(hint_error("public key shorter than two cells"));
+        };
+        streams.push("authorities", vec![root, public_param]);
+    }
+
+    let mut payload = [0; 16 * PAYLOAD_CELLS];
+    for (slot, byte) in payload.iter_mut().zip(justification.precommit().localized_payload()) {
+        *slot = byte;
+    }
+    streams.push("payload", payload.as_chunks::<16>().0.iter().map(cell).collect());
+
+    let message = justification.precommit().message();
+    let mut previous_index: Option<E> = None;
+    for (authority_index, signature) in justification.signers() {
+        let index = count_cell(usize::try_from(*authority_index).map_err(|_| hint_error("authority index past usize"))?)?;
+        match previous_index {
+            None => streams.push("signer_first", vec![index]),
+            Some(previous) => streams.push("signer_gaps", vec![index * (previous * E::GEN).inv()]),
+        }
+        previous_index = Some(index);
+        let public_key = usize::try_from(*authority_index)
+            .ok()
+            .and_then(|position| authorities.public_key(position))
+            .copied()
+            // A signer outside the set has no key there: its signature's hints are derived under a stand-in key, which
+            // only changes the codeword digits, and the program refuses its index before it reads any of them.
+            .map_or_else(|| PublicKey::from_bytes(&[0; PUBLIC_KEY_BYTE_LENGTH]), Ok)
+            .map_err(|_| hint_error("no stand-in public key"))?;
+        lean_xmss_hints(&mut streams, &public_key, signature, &message)?;
+    }
+    Ok(streams)
+}
+
+/// One leanXMSS signature's streams, as leanVM's `aggregation` crate makes them (`lean_xmss_hints` and `digit_hints`
+/// in `crates/aggregation/src/hints.rs` at commit 7ae421fbc928e4e561daef4afee31d809a3e180d): the leaf index shifted by
+/// each multiple of `LX_WINDOW` and those windows in the exponent, the path's siblings, the randomizer, the codeword's
+/// digits a group at a time, and the chain values.
+fn lean_xmss_hints(streams: &mut HintStreams, public_key: &PublicKey, signature: &Signature, message: &Message) -> Result<(), LeanVmHostError> {
+    let key = public_key.as_lean_xmss();
+    let sig = signature.as_lean_xmss();
+    let index = u64::from(sig.leaf_index());
+    let windows: Vec<u64> = (0..leanvm_lean_xmss::LOG_LIFETIME).step_by(LX_WINDOW).map(|shift| index >> shift).collect();
+    streams.push("lx_index", windows.iter().map(|&shifted| E::new(shifted, 0)).collect());
+    let window_mask = (1_u64 << LX_WINDOW) - 1;
+    streams.push(
+        "lx_windows",
+        windows
+            .iter()
+            .map(|&shifted| {
+                usize::try_from(shifted & window_mask)
+                    .map_err(|_| hint_error("leaf index window past usize"))
+                    .and_then(count_cell)
+            })
+            .collect::<Result<_, _>>()?,
+    );
+
+    let digest = lean_xmss_internals::message_digest(
+        lean_xmss_internals::pk_public_param(key),
+        sig.leaf_index(),
+        lean_xmss_internals::sig_randomizer(sig),
+        message,
+    );
+    // A codeword only fails for a digest no valid signature has: hint zero digits, which the program refuses.
+    let codeword = lean_xmss_internals::codeword(&digest).unwrap_or([0; lean_xmss_internals::V]);
+    for sibling in lean_xmss_internals::sig_path(sig) {
+        streams.push("lx_path", vec![cell(sibling)]);
+    }
+    streams.push("randomizer", vec![cell(lean_xmss_internals::sig_randomizer(sig))]);
+    let digit_groups = codeword
+        .chunks(LX_DIGIT_GROUP)
+        .map(|group| {
+            count_cell(
+                group
+                    .iter()
+                    .rev()
+                    .fold(0, |group_index, &digit| group_index * lean_xmss_internals::CHAIN_LEN + usize::from(digit)),
+            )
+        })
+        .collect::<Result<_, _>>()?;
+    streams.push("lx_digits", digit_groups);
+    for value in lean_xmss_internals::sig_chain_values(sig) {
+        streams.push("chain_starts", vec![cell(value)]);
+    }
+    Ok(())
+}

@@ -24,10 +24,13 @@ Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a 
 
 | Scheme | Parameter set | zkVM | Proof | Cycles | Prover gas | CPU proof time | SPN cost |
 | :-- | :-- | :-- | :-- | --: | --: | --: | --: |
+| [leanXMSS](signatures/lean-xmss/README.md) | leanVM `7ae421f` | [leanVM](zkvms/leanvm/README.md) | Aggregate of 1200 signatures | 634,645 | n/a | 1.43 s ¹ | n/a |
+| [leanXMSS](signatures/lean-xmss/README.md) | leanVM `7ae421f` | [leanVM](zkvms/leanvm/README.md) | GRANDPA justification, 801 of 1200 authorities | 470,107 | n/a | 1.23 s ¹ | n/a |
 | [SLH-DSA](signatures/slh-dsa/README.md) | SHAKE-128s | [SP1 v6.10.0](zkvms/sp1/README.md) | Compressed STARK | 1,358,839 | 4,165,390 PGU | 94.8 s | 0.4569 PROVE |
 
-The cycles and the prover gas are the median values for the vectors that must verify.
-The CPU proof time is from an **Intel(R) Xeon(R) Gold 5418Y** with 58.6 GB RAM.
+The SLH-DSA cycles and prover gas are the median values for the vectors that must verify.
+The SLH-DSA CPU proof time is from an **Intel(R) Xeon(R) Gold 5418Y** with 58.6 GB RAM.
+¹ The leanVM rows prove many signatures in one proof, not one verification, and their CPU proof time is from an **Apple M1 Max** with 10 cores and 32 GB RAM, with the experimental prover at log inverse rate 2.
 The README of each zkVM gives the full benchmark data and the commands to reproduce it.
 
 ## Prerequisites

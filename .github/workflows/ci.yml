@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scheme: [slh-dsa]
+        scheme: [lean-xmss, slh-dsa]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        zkvm: [sp1]
+        zkvm: [leanvm, sp1]
         task: [clippy, test]
     steps:
       - uses: actions/checkout@v4
