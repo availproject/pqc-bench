@@ -9,11 +9,13 @@ publish.workspace = true
 
 [features]
 default = []
-signing = ["leanvm-lean-xmss/std"]
+signing = ["leanvm-lean-xmss/std", "dep:leanvm-lean-vrf"]
 
 [dependencies]
 leanvm-keccak256 = { workspace = true }
 leanvm-lean-xmss = { workspace = true }
+parity-scale-codec = { workspace = true }
+leanvm-lean-vrf = { workspace = true, optional = true }
 
 [dev-dependencies]
 const-hex = { workspace = true, features = ["alloc"] }

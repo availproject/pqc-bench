@@ -19,7 +19,7 @@ const _: () = assert!(GRANDPA_PRECOMMIT_PAYLOAD_BYTE_LENGTH <= 16 * PAYLOAD_CELL
 pub(crate) struct HintStreams(BTreeMap<&'static str, Vec<Vec<E>>>);
 
 impl HintStreams {
-    fn push(&mut self, name: &'static str, entry: Vec<E>) {
+    pub(crate) fn push(&mut self, name: &'static str, entry: Vec<E>) {
         self.0.entry(name).or_default().push(entry);
     }
 
@@ -39,11 +39,11 @@ impl HintStreams {
     }
 }
 
-fn hint_error(reason: &str) -> LeanVmHostError {
+pub(crate) fn hint_error(reason: &str) -> LeanVmHostError {
     LeanVmHostError::Proving { reason: reason.to_owned() }
 }
 
-fn count_cell(exponent: usize) -> Result<E, LeanVmHostError> {
+pub(crate) fn count_cell(exponent: usize) -> Result<E, LeanVmHostError> {
     count(exponent).ok_or_else(|| hint_error("count past the exponent range"))
 }
 
@@ -163,11 +163,8 @@ fn header_hints(streams: &mut HintStreams, header: &[u8]) -> Result<(), LeanVmHo
 /// each multiple of `LX_WINDOW` and those windows in the exponent, the path's siblings, the randomizer, the codeword's
 /// digits a group at a time, and the chain values.
 fn lean_xmss_hints(streams: &mut HintStreams, public_key: &PublicKey, signature: &Signature, message: &Message) -> Result<(), LeanVmHostError> {
-    let key = public_key.as_lean_xmss();
     let sig = signature.as_lean_xmss();
-    let index = u64::from(sig.leaf_index());
-    let windows: Vec<u64> = (0..leanvm_lean_xmss::LOG_LIFETIME).step_by(LX_WINDOW).map(|shift| index >> shift).collect();
-    streams.push("lx_index", windows.iter().map(|&shifted| E::new(shifted, 0)).collect());
+    let windows = lean_xmss_index_and_digit_hints(streams, public_key, signature, message)?;
     let window_mask = (1_u64 << LX_WINDOW) - 1;
     streams.push(
         "lx_windows",
@@ -180,7 +177,29 @@ fn lean_xmss_hints(streams: &mut HintStreams, public_key: &PublicKey, signature:
             })
             .collect::<Result<_, _>>()?,
     );
+    for sibling in lean_xmss_internals::sig_path(sig) {
+        streams.push("lx_path", vec![cell(sibling)]);
+    }
+    streams.push("randomizer", vec![cell(lean_xmss_internals::sig_randomizer(sig))]);
+    for value in lean_xmss_internals::sig_chain_values(sig) {
+        streams.push("chain_starts", vec![cell(value)]);
+    }
+    Ok(())
+}
 
+/// The leaf index's shifts and the codeword's digit groups: the streams of a leanXMSS signature that a program reading
+/// the signature's bytes still takes. Returns the index's shifts.
+pub(crate) fn lean_xmss_index_and_digit_hints(
+    streams: &mut HintStreams,
+    public_key: &PublicKey,
+    signature: &Signature,
+    message: &Message,
+) -> Result<Vec<u64>, LeanVmHostError> {
+    let key = public_key.as_lean_xmss();
+    let sig = signature.as_lean_xmss();
+    let index = u64::from(sig.leaf_index());
+    let windows: Vec<u64> = (0..leanvm_lean_xmss::LOG_LIFETIME).step_by(LX_WINDOW).map(|shift| index >> shift).collect();
+    streams.push("lx_index", windows.iter().map(|&shifted| E::new(shifted, 0)).collect());
     let digest = lean_xmss_internals::message_digest(
         lean_xmss_internals::pk_public_param(key),
         sig.leaf_index(),
@@ -189,10 +208,6 @@ fn lean_xmss_hints(streams: &mut HintStreams, public_key: &PublicKey, signature:
     );
     // A codeword only fails for a digest no valid signature has: hint zero digits, which the program refuses.
     let codeword = lean_xmss_internals::codeword(&digest).unwrap_or([0; lean_xmss_internals::V]);
-    for sibling in lean_xmss_internals::sig_path(sig) {
-        streams.push("lx_path", vec![cell(sibling)]);
-    }
-    streams.push("randomizer", vec![cell(lean_xmss_internals::sig_randomizer(sig))]);
     let digit_groups = codeword
         .chunks(LX_DIGIT_GROUP)
         .map(|group| {
@@ -205,8 +220,5 @@ fn lean_xmss_hints(streams: &mut HintStreams, public_key: &PublicKey, signature:
         })
         .collect::<Result<_, _>>()?;
     streams.push("lx_digits", digit_groups);
-    for value in lean_xmss_internals::sig_chain_values(sig) {
-        streams.push("chain_starts", vec![cell(value)]);
-    }
-    Ok(())
+    Ok(windows)
 }

@@ -13,6 +13,8 @@ pub enum LeanVmHostError {
     Proving { reason: String },
     TooManyAncestryHeaders { header_count: usize },
     AncestryHeaderTooLong { position: usize },
+    BabeRange { source: lean_xmss::BabeRangeError },
+    UnsupportedBabeHeader { position: usize, reason: &'static str },
 }
 
 impl fmt::Display for LeanVmHostError {
@@ -34,9 +36,9 @@ impl fmt::Display for LeanVmHostError {
                 formatter,
                 "{signer_count} signers of {authority_count} authorities are not a GRANDPA supermajority"
             ),
-            Self::ProgramCompilation { reason } => write!(formatter, "the GRANDPA justification program does not compile: {reason}"),
+            Self::ProgramCompilation { reason } => write!(formatter, "a leanVM program does not compile: {reason}"),
             Self::Justification { source } => write!(formatter, "the GRANDPA justification does not verify: {source}"),
-            Self::Proving { reason } => write!(formatter, "leanVM cannot prove the GRANDPA justification: {reason}"),
+            Self::Proving { reason } => write!(formatter, "leanVM cannot prove the statement: {reason}"),
             Self::TooManyAncestryHeaders { header_count } => write!(
                 formatter,
                 "the justification carries {header_count} ancestry headers, more than the {} the program takes",
@@ -47,6 +49,10 @@ impl fmt::Display for LeanVmHostError {
                 "ancestry header {position} is longer than the {} bytes the program hashes",
                 crate::MAX_HEADER_BYTE_LENGTH
             ),
+            Self::BabeRange { source } => write!(formatter, "the BABE header range does not verify: {source}"),
+            Self::UnsupportedBabeHeader { position, reason } => {
+                write!(formatter, "header {position} verifies, but the BABE program does not take it: {reason}")
+            }
         }
     }
 }

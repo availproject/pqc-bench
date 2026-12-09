@@ -14,11 +14,13 @@ This directory proves two statements:
 - **GRANDPA justification:** the zkDSL program `lean-xmss/guest/vectorx_justification.py` of this repository proves that more than two thirds of a committed authority set voted for one GRANDPA commit target or its descendants, linked to it by Keccak-256-hashed ancestry headers.
   It hashes the authority set and the precommit with Keccak-256 inside the proof, and checks that the signers have strictly increasing authority indices.
   Its leanXMSS verifier is copied from the fixed guest, at the commit that the root `Cargo.toml` pins.
+- **BABE header range:** the zkDSL program `lean-xmss/guest/babe_header_range.py` proves that consecutive Avail headers, SCALE-encoded and hashed with Keccak-256, each pass BABE's header check against one committed epoch: the parent and number links, the slot, the `lean_vrf` slot claim, primary or secondary, and the leanXMSS seal on the pre-hash.
+  Its leanXMSS verifier is the same copy, changed to read the signature from the seal's bytes.
 
 | Directory | Crate | Content |
 | --- | --- | --- |
-| `lean-xmss/guest` | | The zkDSL GRANDPA justification program. |
-| `lean-xmss/host` | `lean-xmss-leanvm-host` | The hosts that prove and verify a leanVM aggregate of leanXMSS signatures and a GRANDPA justification, their tests, and their benchmarks. |
+| `lean-xmss/guest` | | The zkDSL GRANDPA justification and BABE header range programs. |
+| `lean-xmss/host` | `lean-xmss-leanvm-host` | The hosts that prove and verify a leanVM aggregate of leanXMSS signatures, a GRANDPA justification, and a BABE header range, their tests, and their benchmarks. |
 
 leanVM has two provers that make the same proof bytes: `stable`, the reference, and `experimental`, the fast one.
 The host uses the stable prover, and the feature `experimental-prover` selects the experimental prover.
@@ -41,6 +43,7 @@ make test-leanvm
 The tests prove and verify one aggregate of the leanXMSS vectors that must verify.
 They check that the host refuses each vector that must not verify, because leanVM cannot prove an invalid signature.
 They also prove and verify a GRANDPA justification of 3 of 4 authorities, and check that the program refuses a repeated signer and a signer outside the set even when the host's own checks are skipped.
+They prove and verify a BABE header range of primary and secondary headers, and check that the program refuses, with the host's checks skipped, a seal by another authority, a VRF proof that does not open the root, a score above the threshold, a secondary claim by another authority, a slot outside the epoch, headers that do not link, and forged hints.
 
 | Recipe | Action |
 | --- | --- |

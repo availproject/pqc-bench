@@ -32,6 +32,7 @@ slh-dsa-kat = { path = "signatures/slh-dsa/kat" }
 criterion = "=0.8.2"
 const-hex = { version = "=1.20.0", default-features = false }
 keccak = { version = "=0.2.2", default-features = false }
+parity-scale-codec = { version = "=3.7.5", default-features = false }
 sha3 = { version = "=0.10.8", default-features = false }
 sp1-build = "=6.10.0"
 sp1-sdk = "=6.10.0"
@@ -44,6 +45,7 @@ isa = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e56
 lean_vm = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 # leanVM's own Keccak-256, for the leanVM-based crates only: the rest of the workspace uses `keccak` and `sha3`.
 leanvm-keccak256 = { package = "keccak256", git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+leanvm-lean-vrf = { package = "lean_vrf", git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 leanvm-lean-xmss = { package = "lean_xmss", git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d", default-features = false }
 stable_lean_vm_core = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 verifier = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }

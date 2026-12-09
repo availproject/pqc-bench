@@ -3823,7 +3823,9 @@ dependencies = [
  "const-hex",
  "criterion",
  "keccak256",
+ "lean_vrf",
  "lean_xmss",
+ "parity-scale-codec",
  "sha3 0.10.8",
 ]
 
@@ -3842,6 +3844,7 @@ dependencies = [
  "aggregation",
  "experimental_dispatch",
  "isa",
+ "keccak256",
  "lean-xmss",
  "lean-xmss-kat",
  "lean_vm",

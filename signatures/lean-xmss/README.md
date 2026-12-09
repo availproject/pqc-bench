@@ -29,7 +29,7 @@ Avail hashes with `blake2_256`, but leanVM proves Keccak-256 natively and Blake2
 
 | Directory | Crate | Content |
 | --- | --- | --- |
-| `core` | `lean-xmss` | The `no_std` public key, signature, and verify function, and the GRANDPA precommit message. The feature `signing` adds pruned signing keys. |
+| `core` | `lean-xmss` | The `no_std` public key, signature, and verify function, the GRANDPA precommit message and justification, and the Avail header and BABE header range checks. The feature `signing` adds pruned signing keys and a builder of valid BABE header ranges. |
 | `kat` | `lean-xmss-kat` | The parser for the known answer test vectors, and the example that makes them. |
 | `kats` | | The known answer test vectors and their source. |
 
@@ -165,6 +165,79 @@ These differ:
   This program hashes all keys at once with Keccak-256, so its commitment is not the one the Vector contract holds.
 - **Light client.** SP1 Vector also proves header ranges (decoding headers, linking them by Blake2b hash, and committing to them) and authority set rotations, from the consensus log of the epoch end header.
   This program proves one justification on a target hash it takes as input, and checks no header beyond the ancestry's links.
+  The [BABE program](#babe-header-range-cost-in-leanvm) proves header ranges, but checks block production rather than finality.
 
 So the benchmark measures the signature work and the supermajority check of an Avail justification, with leanXMSS in place of ed25519.
 It does not yet measure an Avail light client.
+
+## BABE header range cost in leanVM
+
+The [leanVM BABE program](../../zkvms/leanvm/README.md) proves that consecutive Avail headers each pass BABE's header check, `check_header` of `sc-consensus-babe`, against one committed epoch.
+It replaces BABE's three primitives with post-quantum ones:
+
+- the seal is a leanXMSS signature, not sr25519;
+- the slot claim's VRF is leanVM's hash-based `lean_vrf`, not schnorrkel's: an authority's VRF key commits to one secret a slot in a Merkle tree, and a claim reveals the slot's secret with its path to the key's root;
+- headers are hashed with Keccak-256, not Blake2b.
+
+For each header, the program checks:
+
+- its hash is Keccak-256 of its SCALE encoding, which the program reads byte by byte: parent hash, compact block number, state and extrinsics roots, the digest, and the header extension;
+- its parent hash is the previous header's hash, and its number is the previous one plus one;
+- its digest is a BABE pre-runtime item, then a BABE seal;
+- the pre-runtime item claims a slot, primary or secondary VRF, for an authority of the epoch; the slot is after the previous header's and inside the epoch's 720 slots;
+- the VRF proof opens the authority's VRF root at the slot;
+- a primary claim's score is below the epoch's threshold, `(1 - (1 - c)^(1/n)) · 2^128` with Avail's `c = 1/4`, computed as Substrate computes it;
+- a secondary claim's authority is the slot's secondary author: Keccak-256 of the randomness and the slot, as a big-endian number, modulo the number of authorities, as `secondary_slot_author`;
+- the seal is the authority's leanXMSS signature on the pre-hash, Keccak-256 of the header with the seal removed and the digest count one less.
+
+The public statement digest is Keccak-256 of the epoch commitment, the first parent hash, the last header's hash, the first block number, and the header count.
+The epoch commitment hashes the epoch index, start slot, randomness, threshold, and each authority's leanXMSS key and VRF root.
+The native verifier, `BabeHeaderRange::verify`, does the same checks on any digest.
+
+Run this command to measure it:
+
+```bash
+make bench-leanvm-lean-xmss-babe
+```
+
+The benchmark proves ranges of 1, 16, and 64 headers under 1200 authorities, each header with an Avail `HeaderExtension::V3` for one row of data (139 bytes) or 256 rows (24,624 bytes: the KZG commitment holds 48 bytes for each row of the doubled matrix).
+A header with the small extension is 2,847 bytes: its seal (1,563 bytes) and VRF proof (1,024 bytes) are most of it.
+
+| Authorities | Headers | Extension | Cycles | Cycles per header | Proof size | Proving time | Verification time |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1200 | 1 | 139 B | 81,526 | 81,526 | 151.5 KiB | 0.130 s | 6.11 ms |
+| 1200 | 16 | 139 B | 744,109 | 46,506 | 182.5 KiB | 0.790 s | 6.44 ms |
+| 1200 | 64 | 139 B | 2,871,741 | 44,870 | 201.5 KiB | 2.895 s | 7.06 ms |
+| 1200 | 1 | 24,624 B | 498,256 | 498,256 | 188.8 KiB | 0.487 s | 6.50 ms |
+| 1200 | 16 | 24,624 B | 7,411,715 | 463,232 | 223.1 KiB | 5.890 s | 6.95 ms |
+
+These are from an **Apple M1 Max** with 10 cores and 32 GB RAM, with the experimental prover, log inverse rate 2, and code compiled for the CPU of the machine.
+The proving time is one proof, after one proof that also compiles the program.
+The whole run took 60 s and used at most 10.2 GiB RAM.
+
+A range pays once for the epoch, about 37,000 cycles to hash the 1200 authorities' keys and VRF roots, then about 44,000 cycles a header with the small extension.
+Most of a header's cycles read its bytes: each of its 2,847 bytes is hinted in the exponent, range-checked, and looked up as a word, about 9 cycles a byte, so the encoding's fields can be read where SCALE puts them.
+The rest are the seal's signature and the VRF proof's hashes rebuilt as cells, two Keccak-256 hashes of the header (whole, and without the seal), the 31-level VRF path, the score or secondary author, and the leanXMSS verification, about 600 cycles.
+So the extension's size dominates past a few kilobytes: 256 rows cost about 17 cycles a byte, since the pre-hash needs its bytes again 1,563 bytes earlier.
+A proof of 64 headers is 201.5 KiB and verifies in 7 ms, about the size and verification time of a GRANDPA justification proof.
+
+## Compared with Avail's BABE
+
+| Check | Avail | This program |
+| --- | --- | --- |
+| Header encoding | SCALE: parent hash, compact number, roots, digest, extension | The same bytes |
+| Header hash | Blake2b-256 | Keccak-256 |
+| Pre-runtime digest | `PreDigest::{Primary, SecondaryVRF}` with an sr25519 VRF signature | The same variants and fields, with a `lean_vrf` proof (32 hashes) |
+| Slots | `PrimaryAndSecondaryVRFSlots`, 720-slot epochs | The same |
+| Primary threshold | `calculate_primary_threshold`, `c = (1, 4)`, every weight 1 | The same threshold; the score is Keccak-256 of the VRF secret, randomness, slot, and epoch index |
+| Secondary author | `blake2_256((randomness, slot).encode())` as a big-endian `U256`, modulo n | The same, with Keccak-256 |
+| Seal | sr25519 on the pre-hash, the last digest item | leanXMSS on the pre-hash, the last digest item |
+
+These differ:
+
+- **Digest items.** The program takes a digest of exactly the BABE pre-runtime item and the seal, which every Avail block has except the first of an epoch (with the next epoch's data) and runtime upgrades.
+  The host refuses other headers; the native verifier takes them, as Substrate does.
+- **Block numbers.** The program reads the four-byte compact mode, numbers from 2^14 to 2^30, which covers Avail's chain.
+- **Not checked:** epoch changes, the slot against the current time, equivocations, fork choice, and the state transition.
+
+These results are from one machine, and the leanVM parameters are not final.

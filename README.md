@@ -26,6 +26,7 @@ Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a 
 | :-- | :-- | :-- | :-- | --: | --: | --: | --: |
 | [leanXMSS](signatures/lean-xmss/README.md) | leanVM `7ae421f` | [leanVM](zkvms/leanvm/README.md) | Aggregate of 1200 signatures | 634,645 | n/a | 1.43 s ¹ | n/a |
 | [leanXMSS](signatures/lean-xmss/README.md) | leanVM `7ae421f` | [leanVM](zkvms/leanvm/README.md) | GRANDPA justification, 801 of 1200 authorities | 463,759 | n/a | 1.20 s ¹ | n/a |
+| [leanXMSS](signatures/lean-xmss/README.md) | leanVM `7ae421f` | [leanVM](zkvms/leanvm/README.md) | BABE header range, 64 headers, 1200 authorities | 2,871,741 | n/a | 2.90 s ¹ | n/a |
 | [SLH-DSA](signatures/slh-dsa/README.md) | SHAKE-128s | [SP1 v6.10.0](zkvms/sp1/README.md) | Compressed STARK | 1,358,839 | 4,165,390 PGU | 94.8 s | 0.4569 PROVE |
 
 The SLH-DSA cycles and prover gas are the median values for the vectors that must verify.

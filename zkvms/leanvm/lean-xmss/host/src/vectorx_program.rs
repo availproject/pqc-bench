@@ -55,9 +55,9 @@ impl JustificationShape {
     }
 }
 
-/// The program's placeholders for `shape`, as leanVM's `aggregation` crate fills the leanXMSS ones
+/// The leanXMSS verifier's placeholders, as leanVM's `aggregation` crate fills them
 /// (`crates/aggregation/src/placeholders.rs` at commit 7ae421fbc928e4e561daef4afee31d809a3e180d).
-fn placeholders(shape: &JustificationShape) -> Result<BTreeMap<String, String>, LeanVmHostError> {
+pub(crate) fn lean_xmss_placeholders() -> Result<Vec<(&'static str, String)>, LeanVmHostError> {
     let digit_group = u32::try_from(LX_DIGIT_GROUP).map_err(|source| LeanVmHostError::ProgramCompilation { reason: source.to_string() })?;
     let digit_sums: Vec<String> = (0..lean_xmss_internals::CHAIN_LEN.pow(digit_group))
         .map(|group| {
@@ -69,9 +69,7 @@ fn placeholders(shape: &JustificationShape) -> Result<BTreeMap<String, String>, 
         })
         .collect();
     let tweak_cell = |tag| zkdsl_compiler::f128_literal(cell(&lean_xmss_internals::address(&lean_xmss_internals::tweak(tag, 0, 0))));
-    let values = [
-        ("AUTHORITY_COUNT", shape.authority_count.to_string()),
-        ("SIGNER_COUNT", shape.signer_count.to_string()),
+    Ok(vec![
         ("W", lean_xmss_internals::W.to_string()),
         ("DIGIT_SUMS", format!("[{}]", digit_sums.join(", "))),
         ("TW_CHAIN", tweak_cell(lean_xmss_internals::TWEAK_CHAIN)),
@@ -83,16 +81,30 @@ fn placeholders(shape: &JustificationShape) -> Result<BTreeMap<String, String>, 
         ("LX_HEIGHT", leanvm_lean_xmss::LOG_LIFETIME.to_string()),
         ("LX_WINDOW", LX_WINDOW.to_string()),
         ("LX_DIGIT_GROUP", LX_DIGIT_GROUP.to_string()),
+    ])
+}
+
+/// The program's placeholders for `shape`.
+fn placeholders(shape: &JustificationShape) -> Result<Vec<(&'static str, String)>, LeanVmHostError> {
+    let mut values = vec![
+        ("AUTHORITY_COUNT", shape.authority_count.to_string()),
+        ("SIGNER_COUNT", shape.signer_count.to_string()),
         ("MAX_ANCESTRY", MAX_ANCESTRY_HEADERS.to_string()),
         ("MAX_HEADER_PAIRS", MAX_HEADER_BLOCK_PAIRS.to_string()),
     ];
-    Ok(values.into_iter().map(|(name, value)| (format!("{name}_PLACEHOLDER"), value)).collect())
+    values.extend(lean_xmss_placeholders()?);
+    Ok(values)
 }
 
 /// Compiles the GRANDPA justification program for `shape`.
 pub(crate) fn compile_program(shape: &JustificationShape) -> Result<Program, LeanVmHostError> {
-    let ast =
-        zkdsl_compiler::parse_with_replacements(PROGRAM_SOURCE, &placeholders(shape)?).map_err(|reason| LeanVmHostError::ProgramCompilation { reason })?;
+    compile_source(PROGRAM_SOURCE, placeholders(shape)?)
+}
+
+/// Compiles a program's source with `placeholders`, each `NAME` filling `NAME_PLACEHOLDER`.
+pub(crate) fn compile_source(source: &str, placeholders: Vec<(&'static str, String)>) -> Result<Program, LeanVmHostError> {
+    let replacements: BTreeMap<String, String> = placeholders.into_iter().map(|(name, value)| (format!("{name}_PLACEHOLDER"), value)).collect();
+    let ast = zkdsl_compiler::parse_with_replacements(source, &replacements).map_err(|reason| LeanVmHostError::ProgramCompilation { reason })?;
     // The compiler reports some errors by panicking: turn those into an error too.
     let compiled = panic::catch_unwind(AssertUnwindSafe(|| zkdsl_compiler::compile(&ast))).map_err(|payload| LeanVmHostError::ProgramCompilation {
         reason: payload

@@ -27,3 +27,7 @@ bench-leanvm-lean-xmss-aggregation: ## Benchmark leanVM aggregation of 1 to 1200
 .PHONY: bench-leanvm-lean-xmss-vectorx
 bench-leanvm-lean-xmss-vectorx: ## Benchmark leanVM proofs of GRANDPA justifications of 100, 600 and 1200 Avail authorities
 	RUSTFLAGS="$(LEANVM_BENCH_RUSTFLAGS)" cargo bench -p lean-xmss-leanvm-host --bench vectorx_justification_cost --features experimental-prover
+
+.PHONY: bench-leanvm-lean-xmss-babe
+bench-leanvm-lean-xmss-babe: ## Benchmark leanVM proofs of BABE header ranges of 1, 16 and 64 Avail headers under 1200 authorities
+	RUSTFLAGS="$(LEANVM_BENCH_RUSTFLAGS)" cargo bench -p lean-xmss-leanvm-host --bench babe_header_range_cost --features experimental-prover

@@ -16,6 +16,7 @@ experimental_dispatch = { workspace = true, optional = true }
 isa = { workspace = true }
 lean-xmss = { workspace = true }
 lean_vm = { workspace = true }
+leanvm-keccak256 = { workspace = true }
 leanvm-lean-xmss = { workspace = true, features = ["std"] }
 stable_lean_vm_core = { workspace = true }
 verifier = { workspace = true }
@@ -34,4 +35,8 @@ workspace = true
 
 [[bench]]
 name = "vectorx_justification_cost"
+harness = false
+
+[[bench]]
+name = "babe_header_range_cost"
 harness = false

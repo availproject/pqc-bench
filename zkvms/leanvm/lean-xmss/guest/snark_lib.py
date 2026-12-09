@@ -286,3 +286,9 @@ LX_WINDOW_PLACEHOLDER: int = 0
 LX_DIGIT_GROUP_PLACEHOLDER: int = 0
 MAX_ANCESTRY_PLACEHOLDER: int = 0
 MAX_HEADER_PAIRS_PLACEHOLDER: int = 0
+
+# ---- placeholders of babe_header_range.py, filled by the host (babe_program.rs) at compile time ----
+HEADER_COUNT_PLACEHOLDER: int = 0
+MAX_HEADER_CELLS_PLACEHOLDER: int = 0
+MAX_EXTENSION_BYTES_PLACEHOLDER: int = 0
+MAX_PAIRS_PLACEHOLDER: int = 0
