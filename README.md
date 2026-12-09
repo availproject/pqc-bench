@@ -1,4 +1,7 @@
-# slh-dsa.zk
+# pq-bench.zk
+
+This repository measures the cost to verify digital signatures inside zkVM guest programs.
+Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a guest program and a host for each scheme.
 
 > [!IMPORTANT]
 > **SLH-DSA-SHAKE-128s signature verification, proved on the Succinct Prover Network for 0.05 USD.**
@@ -17,12 +20,35 @@
 > - **USD:** at [0.108795 USD per PROVE](https://www.coingecko.com/en/coins/succinct) on 2026-12-08 11:16 UTC.
 > - **Reproduce:** see [Proving on the Succinct Prover Network](zkvms/sp1/README.md#proving-on-the-succinct-prover-network).
 
-## Overview
+## Results
 
-This repository implements FIPS 205 (SLH-DSA) signature verification as a zkVM guest program.
-`signatures/slh-dsa/README.md` describes the supported interfaces, the parameter set, the conformance tests, and the public values of the guest.
+| Scheme | Parameter set | zkVM | Proof | Cycles | Prover gas | CPU proof time | SPN cost |
+| :-- | :-- | :-- | :-- | --: | --: | --: | --: |
+| [SLH-DSA](signatures/slh-dsa/README.md) | SHAKE-128s | [SP1 v6.10.0](zkvms/sp1/README.md) | Compressed STARK | 1,358,839 | 4,165,390 PGU | 94.8 s | 0.4569 PROVE |
 
-The supported zkVM is SP1 v6.10.0, with compressed STARK proofs.
+The cycles and the prover gas are the median values for the vectors that must verify.
+The CPU proof time is from an Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM.
+The README of each zkVM gives the full benchmark data and the commands to reproduce it.
+
+## Layout
+
+```text
+.
+├── signatures/             # zkVM-agnostic code, one directory for each signature scheme
+│   └── slh-dsa/
+│       ├── core/           # crate slh-dsa: no_std verify functions
+│       ├── circuit/        # crate slh-dsa-circuit: guest logic and public values
+│       ├── kat/            # crate slh-dsa-kat: known answer test vector parser
+│       └── kats/           # known answer test vectors and their source
+└── zkvms/                  # zkVM-specific code, one directory for each zkVM
+    └── sp1/
+        └── slh-dsa/
+            ├── guest/      # crate slh-dsa-sp1-guest: SP1 guest program
+            └── host/       # crate slh-dsa-sp1-host: SP1 host, tests and benchmarks
+```
+
+All crates are in one Cargo workspace.
+Each directory in `signatures` and in `zkvms` has a `README.md` with its details.
 
 ## Prerequisites
 
@@ -47,8 +73,8 @@ Run all tests with this command:
 make test
 ```
 
-Each test checks that a vector gives the verdict that ACVP expects.
-Most ACVP vectors have a changed signature, a changed message, or a signature with a wrong length, and these vectors must not verify.
+Each test checks that a known answer test vector gives the expected verdict.
+Many vectors have a changed signature, a changed message, or a signature with a wrong length, and these vectors must not verify.
 
 Use these recipes for the other checks:
 
@@ -61,6 +87,19 @@ Use these recipes for the other checks:
 
 Run `make help` to see all recipes.
 
-## Benchmarks
+## Add a signature scheme
 
-`zkvms/sp1/README.md` describes the SP1 benchmarks, proving on the Succinct Prover Network, and the use of the crates in an SP1 guest program.
+1. Make the directory `signatures/<scheme>` with a `README.md`.
+2. Add the zkVM-agnostic crates to it, such as `core`, `circuit`, and `kat`.
+3. Add the known answer test vectors to `signatures/<scheme>/kats`, and record their source.
+4. Add the crates to `members` and to `workspace.dependencies` in the root `Cargo.toml`.
+5. For each zkVM, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
+6. Add one row for each parameter set and zkVM to the results table.
+
+## Add a zkVM
+
+1. Make the directory `zkvms/<zkvm>` with a `README.md` that describes the toolchain.
+2. For each signature scheme, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
+3. Add `Makefile` recipes with the zkVM name in them, such as `test-<zkvm>` and `bench-<zkvm>-execution`.
+4. Add a CI setup action for the toolchain in `.github/actions/setup-<zkvm>`.
+5. Add one row for each signature scheme to the results table.
