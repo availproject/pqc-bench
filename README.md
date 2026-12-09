@@ -7,7 +7,7 @@
 >
 > | Input | Cycles | Prover gas | Proof time | Cost |
 > | :-- | --: | --: | --: | --: |
-> | [ACVP case 337](kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
+> | [ACVP case 337](signatures/slh-dsa/kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
 
 > [!NOTE]
 >
@@ -31,7 +31,7 @@ The supported parameter set is SLH-DSA-SHAKE-128s.
 The supported zkVM is SP1 v6.10.0, with compressed STARK proofs.
 
 The implementation passes the NIST ACVP signature verification vectors for SLH-DSA-SHAKE-128s, for the internal interface and for pure SLH-DSA.
-`kats/README.md` records the source of these vectors for sake of reproduction.
+`signatures/slh-dsa/kats/README.md` records the source of these vectors for sake of reproduction.
 The tests check these vectors natively, and they check the pure SLH-DSA vectors inside the SP1 executor.
 
 The SP1 guest reads four byte-vectors from its input: the public key, the message, the context string, and the signature.
