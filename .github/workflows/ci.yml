@@ -25,6 +25,25 @@ jobs:
           components: rustfmt
       - run: make fmt-check
 
+  scheme:
+    name: Scheme (${{ matrix.scheme }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [slh-dsa]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.scheme }}
+      - run: make clippy-${{ matrix.scheme }}
+      - run: make test-${{ matrix.scheme }}
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
