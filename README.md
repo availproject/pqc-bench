@@ -1,6 +1,6 @@
 # pq-bench.zk
 
-This repository measures the cost to verify digital signatures inside zkVM guest programs.
+This repository measures the cost to verify digital signatures inside zkVMs.
 Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a guest program and a host for each scheme.
 
 > [!IMPORTANT]
@@ -27,28 +27,8 @@ Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a 
 | [SLH-DSA](signatures/slh-dsa/README.md) | SHAKE-128s | [SP1 v6.10.0](zkvms/sp1/README.md) | Compressed STARK | 1,358,839 | 4,165,390 PGU | 94.8 s | 0.4569 PROVE |
 
 The cycles and the prover gas are the median values for the vectors that must verify.
-The CPU proof time is from an Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM.
+The CPU proof time is from an **Intel(R) Xeon(R) Gold 5418Y** with 58.6 GB RAM.
 The README of each zkVM gives the full benchmark data and the commands to reproduce it.
-
-## Layout
-
-```text
-.
-├── signatures/             # zkVM-agnostic code, one directory for each signature scheme
-│   └── slh-dsa/
-│       ├── core/           # crate slh-dsa: no_std verify functions
-│       ├── circuit/        # crate slh-dsa-circuit: guest logic and public values
-│       ├── kat/            # crate slh-dsa-kat: known answer test vector parser
-│       └── kats/           # known answer test vectors and their source
-└── zkvms/                  # zkVM-specific code, one directory for each zkVM
-    └── sp1/
-        └── slh-dsa/
-            ├── guest/      # crate slh-dsa-sp1-guest: SP1 guest program
-            └── host/       # crate slh-dsa-sp1-host: SP1 host, tests and benchmarks
-```
-
-All crates are in one Cargo workspace.
-Each directory in `signatures` and in `zkvms` has a `README.md` with its details.
 
 ## Prerequisites
 
@@ -87,7 +67,9 @@ Use these recipes for the other checks:
 
 Run `make help` to see all recipes.
 
-## Add a signature scheme
+## Instructions for contributors
+
+### To add a signature scheme
 
 1. Make the directory `signatures/<scheme>` with a `README.md`.
 2. Add the zkVM-agnostic crates to it, such as `core`, `circuit`, and `kat`.
@@ -96,7 +78,7 @@ Run `make help` to see all recipes.
 5. For each zkVM, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
 6. Add one row for each parameter set and zkVM to the results table.
 
-## Add a zkVM
+### To add a zkVM
 
 1. Make the directory `zkvms/<zkvm>` with a `README.md` that describes the toolchain.
 2. For each signature scheme, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
