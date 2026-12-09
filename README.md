@@ -71,7 +71,7 @@ The targeted recipes of a scheme need no zkVM toolchain.
 
 Run `make help` to see all recipes.
 
-## Instructions for contributors
+## Instructions for the contributors
 
 ### To add a signature scheme
 
