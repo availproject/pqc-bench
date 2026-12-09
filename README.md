@@ -1,4 +1,4 @@
-# pq-bench.zk
+# pq-bench
 
 This repository measures the cost to verify digital signatures inside zkVMs.
 Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a guest program and a host for each scheme.
