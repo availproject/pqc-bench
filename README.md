@@ -32,7 +32,7 @@ The SLH-DSA cycles and prover gas are the median values for the vectors that mus
 The SLH-DSA CPU proof time is from an **Intel(R) Xeon(R) Gold 5418Y** with 58.6 GB RAM.
 ¹ The leanVM rows prove many signatures in one proof, not one verification, and their CPU proof time is from an **Apple M1 Max** with 10 cores and 32 GB RAM, with the experimental prover at log inverse rate 2.
 The README of each zkVM gives the full benchmark data and the commands to reproduce it.
-[BENCHMARKS.md](BENCHMARKS.md) collects every result, with its machine, its command, and how to read it.
+[BENCHMARKS.md](BENCHMARKS.md) links every benchmark to its results, and [`bench/`](bench) keeps the raw results of each run.
 
 ## Prerequisites
 
