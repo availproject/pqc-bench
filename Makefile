@@ -2,6 +2,7 @@ SHELL := /bin/bash
 
 .DEFAULT_GOAL := help
 
+include $(sort $(wildcard signatures/*/scheme.mk))
 include $(sort $(wildcard zkvms/*/zkvm.mk))
 
 .PHONY: help
