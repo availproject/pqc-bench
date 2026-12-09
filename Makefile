@@ -7,15 +7,13 @@ include $(sort $(wildcard zkvms/*/zkvm.mk))
 
 .PHONY: help
 help: ## Show this help
-	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: check
-check: ## Type-check all workspace crates and targets
-	cargo check --workspace --all-targets
+check: $(addprefix check-,$(SCHEMES) $(ZKVMS)) ## Type-check the crates of every scheme and zkVM
 
 .PHONY: test
-test: ## Run all workspace tests in release mode
-	cargo test --workspace --release
+test: $(addprefix test-,$(SCHEMES) $(ZKVMS)) ## Run the tests of every scheme and zkVM in release mode
 
 .PHONY: fmt
 fmt: ## Format all Rust code
@@ -30,8 +28,7 @@ lint: clippy ## Run the local rust-standards checker and strict clippy (local on
 	rust-standards-check check-all .
 
 .PHONY: clippy
-clippy: sp1-guest ## Run strict clippy with the workspace lint policy (CI guard)
-	cargo clippy --workspace --all-targets -- -D warnings
+clippy: $(addprefix clippy-,$(SCHEMES) $(ZKVMS)) ## Run strict clippy on the crates of every scheme and zkVM (CI guard)
 
 .PHONY: clean
 clean: ## Remove build artifacts

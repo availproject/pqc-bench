@@ -60,10 +60,14 @@ Use these recipes for the other checks:
 
 | Recipe | Action |
 | --- | --- |
-| `make check` | Type-check all crates and targets. |
+| `make check` | Type-check the crates of every scheme and zkVM. |
 | `make fmt-check` | Check the format of all Rust code. |
-| `make clippy` | Run clippy with the workspace lint policy and `clippy.toml`. |
+| `make clippy` | Run clippy on the crates of every scheme and zkVM, with the workspace lint policy and `clippy.toml`. |
 | `make lint` | Run `make clippy`, then the local `rust-standards-check` tool. |
+
+Each scheme and each zkVM also has targeted recipes, such as `make test-slh-dsa` and `make test-sp1`.
+The targeted recipes of a scheme need no zkVM toolchain.
+`signatures/<scheme>/scheme.mk` and `zkvms/<zkvm>/zkvm.mk` define the targeted recipes, and the root `Makefile` includes them.
 
 Run `make help` to see all recipes.
 

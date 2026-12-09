@@ -49,9 +49,11 @@ Use these recipes for the other SP1 checks:
 
 | Recipe | Action |
 | --- | --- |
+| `make check-sp1` | Type-check the SP1 guest and host crates. |
+| `make clippy-sp1` | Compile the SP1 guest programs, then run clippy on the SP1 guest and host crates. |
 | `make check-sp1-cuda` | Type-check the SP1 host with the CUDA proving backend. |
 | `make check-sp1-network` | Type-check the SP1 host with the prover network backend. |
-| `make sp1-guest` | Compile the SP1 guest program with the SP1 toolchain. |
+| `make guest-sp1` | Compile the SP1 guest programs with the SP1 toolchain. |
 
 ## SLH-DSA
 
@@ -60,7 +62,7 @@ Use these recipes for the other SP1 checks:
 Run this command to measure the SP1 execution cost of verify for the pure SLH-DSA vectors that must verify:
 
 ```bash
-make bench-sp1-execution
+make bench-sp1-slh-dsa-execution
 ```
 
 This benchmark only executes the guest, so you can run it on any machine.
@@ -77,8 +79,8 @@ It prints the instruction count, the syscall count, and the prover gas.
 Run one of these commands on a proving machine to measure the time to make a compressed STARK proof:
 
 ```bash
-make bench-sp1-prove-cpu
-make bench-sp1-prove-cuda
+make bench-sp1-slh-dsa-prove-cpu
+make bench-sp1-slh-dsa-prove-cuda
 ```
 
 Do not run these benchmarks on a machine with little memory.
@@ -111,7 +113,7 @@ Run the example with these commands:
 
 ```bash
 source ~/.config/succinct/network.env
-make prove-sp1-spn
+make prove-sp1-slh-dsa-spn
 ```
 
 ### Usage
