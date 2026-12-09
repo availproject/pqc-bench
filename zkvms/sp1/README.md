@@ -113,7 +113,7 @@ Run the example with these commands:
 
 ```bash
 source ~/.config/succinct/network.env
-make prove-sp1-slh-dsa-spn
+make example-sp1-slh-dsa-prove-on-spn
 ```
 
 ### Usage

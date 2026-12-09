@@ -93,9 +93,10 @@ Run `make help` to see all recipes.
 3. Add `zkvms/<zkvm>/zkvm.mk` with the recipes `guest-<zkvm>`, `check-<zkvm>`, `clippy-<zkvm>`, and `test-<zkvm>`.
 4. In `zkvm.mk`, add `<zkvm>` to `ZKVMS`.
 5. Name each benchmark recipe `bench-<zkvm>-<scheme>-<benchmark>`, such as `bench-sp1-slh-dsa-execution`.
-6. Add `.github/scripts/setup-<zkvm>.sh`, which installs the toolchain on the CI runner.
-7. Add `<zkvm>` to the `zkvm` matrix in `.github/workflows/ci.yml`.
-8. Add one row for each signature scheme to the results table.
+6. Name each example recipe `example-<zkvm>-<scheme>-<example>`, such as `example-sp1-slh-dsa-prove-on-spn`.
+7. Add `.github/scripts/setup-<zkvm>.sh`, which installs the toolchain on the CI runner.
+8. Add `<zkvm>` to the `zkvm` matrix in `.github/workflows/ci.yml`.
+9. Add one row for each signature scheme to the results table.
 
 The root `Makefile` includes each `scheme.mk` and `zkvm.mk` file automatically.
 `make check`, `make clippy`, and `make test` run the recipes of every name in `SCHEMES` and `ZKVMS`.
