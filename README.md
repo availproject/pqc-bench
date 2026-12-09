@@ -20,34 +20,9 @@
 ## Overview
 
 This repository implements FIPS 205 (SLH-DSA) signature verification as a zkVM guest program.
-It implements only these two interfaces:
+`signatures/slh-dsa/README.md` describes the supported interfaces, the parameter set, the conformance tests, and the public values of the guest.
 
-1. `slh_verify`, the pure SLH-DSA verify function of the external interface, with a context string.
-2. `slh_verify_internal`, the verify function of the internal interface.
-
-It does not implement HashSLH-DSA, the pre-hash variant of the external interface.
-
-The supported parameter set is SLH-DSA-SHAKE-128s.
 The supported zkVM is SP1 v6.10.0, with compressed STARK proofs.
-
-The implementation passes the NIST ACVP signature verification vectors for SLH-DSA-SHAKE-128s, for the internal interface and for pure SLH-DSA.
-`signatures/slh-dsa/kats/README.md` records the source of these vectors for sake of reproduction.
-The tests check these vectors natively, and they check the pure SLH-DSA vectors inside the SP1 executor.
-
-The SP1 guest reads four byte-vectors from its input: the public key, the message, the context string, and the signature.
-The guest verifies the signature with the FIPS 205 pure SLH-DSA verify function, `slh_verify`.
-The guest commits these public values:
-
-1. One verdict byte: 1 for accepted, 0 for rejected.
-2. The public key.
-3. One byte with the length of the context string.
-4. The context string.
-5. The message.
-
-A signature or public key with a wrong length gives a rejected verdict.
-FIPS 205 permits a context string of at most 255 bytes.
-`VerificationRequest::new` returns an error for a longer context string, so the host refuses it before the guest starts.
-If the guest input has a longer context string, the guest commits no public values, and the decoding of the public values fails.
 
 The SP1 guest calls the SP1 Keccak permutation precompile for every SHAKE256 permutation.
 The hash nodes and the hash addresses stay in Keccak lane format, so the guest does not convert bytes for each hash.
@@ -216,10 +191,7 @@ fn main() {
 }
 ```
 
-`from_bytes` returns an error when the public key or the signature has a wrong length.
-`Context::new` returns an error when the context string is longer than 255 bytes.
-Use `Context::empty()` when the signer used no context string.
-Use `verify_internal` only to verify a signature from the FIPS 205 internal interface, `slh_sign_internal`.
+`signatures/slh-dsa/README.md` describes the errors of `from_bytes` and `Context::new`.
 
 The guest commits the public key, the context string, and the message, so the proof shows which inputs the result is for.
 `commit` writes the length of the context string before its bytes, so the public values show where the context string stops and the message starts.
