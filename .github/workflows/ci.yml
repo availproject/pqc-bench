@@ -44,9 +44,14 @@ jobs:
       - run: make clippy-${{ matrix.scheme }}
       - run: make test-${{ matrix.scheme }}
 
-  lint:
-    name: Lint
+  zkvm:
+    name: zkVM (${{ matrix.zkvm }}, ${{ matrix.task }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        zkvm: [sp1]
+        task: [clippy, test]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
@@ -54,21 +59,9 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: bash .github/scripts/setup-sp1.sh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-      - run: make clippy
-
-  test:
-    name: Test (SP1 execution)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-      - uses: Swatinem/rust-cache@v2
-      - run: bash .github/scripts/setup-sp1.sh
+          key: ${{ matrix.zkvm }}-${{ matrix.task }}
+      - run: bash .github/scripts/setup-${{ matrix.zkvm }}.sh
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: make test
+      - run: make ${{ matrix.task }}-${{ matrix.zkvm }}
