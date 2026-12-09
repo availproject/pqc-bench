@@ -1,7 +1,7 @@
 use core::fmt;
 use core::num::ParseIntError;
 
-const SLH_DSA_SHAKE_128S_VECTORS: &str = include_str!("../../../kats/slh-dsa-shake-128s-sigver.kat");
+const SLH_DSA_SHAKE_128S_VECTORS: &str = include_str!("../../kats/slh-dsa-shake-128s-sigver.kat");
 const RECORD_SEPARATOR: &str = "\n\n";
 const FIELD_SEPARATOR: char = '=';
 const INTERNAL_INTERFACE_NAME: &str = "internal";

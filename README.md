@@ -1,4 +1,7 @@
-# slh-dsa.zk
+# pqc-bench
+
+This repository measures the cost to verify digital signatures inside zkVMs.
+Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a guest program and a host for each scheme.
 
 > [!IMPORTANT]
 > **SLH-DSA-SHAKE-128s signature verification, proved on the Succinct Prover Network for 0.05 USD.**
@@ -7,7 +10,7 @@
 >
 > | Input | Cycles | Prover gas | Proof time | Cost |
 > | :-- | --: | --: | --: | --: |
-> | [ACVP case 337](kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
+> | [ACVP case 337](signatures/slh-dsa/kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
 
 > [!NOTE]
 >
@@ -15,42 +18,17 @@
 > - **Proof:** compressed STARK on SP1, with the verdict "accepted".
 > - **Cost:** [base fee + PGU × price per PGU](https://docs.succinct.xyz/docs/sp1/prover-network/faq) = 0.455373 + 4165390 × 0.37 × 10⁻⁹ = 0.4569 PROVE.
 > - **USD:** at [0.108795 USD per PROVE](https://www.coingecko.com/en/coins/succinct) on 2026-12-08 11:16 UTC.
-> - **Reproduce:** see [Proving on the Succinct Prover Network](#proving-on-the-succinct-prover-network).
+> - **Reproduce:** see [Proving on the Succinct Prover Network](zkvms/sp1/README.md#proving-on-the-succinct-prover-network).
 
-## Overview
+## Results
 
-This repository implements FIPS 205 (SLH-DSA) signature verification as a zkVM guest program.
-It implements only these two interfaces:
+| Scheme | Parameter set | zkVM | Proof | Cycles | Prover gas | CPU proof time | SPN cost |
+| :-- | :-- | :-- | :-- | --: | --: | --: | --: |
+| [SLH-DSA](signatures/slh-dsa/README.md) | SHAKE-128s | [SP1 v6.10.0](zkvms/sp1/README.md) | Compressed STARK | 1,358,839 | 4,165,390 PGU | 94.8 s | 0.4569 PROVE |
 
-1. `slh_verify`, the pure SLH-DSA verify function of the external interface, with a context string.
-2. `slh_verify_internal`, the verify function of the internal interface.
-
-It does not implement HashSLH-DSA, the pre-hash variant of the external interface.
-
-The supported parameter set is SLH-DSA-SHAKE-128s.
-The supported zkVM is SP1 v6.10.0, with compressed STARK proofs.
-
-The implementation passes the NIST ACVP signature verification vectors for SLH-DSA-SHAKE-128s, for the internal interface and for pure SLH-DSA.
-`kats/README.md` records the source of these vectors for sake of reproduction.
-The tests check these vectors natively, and they check the pure SLH-DSA vectors inside the SP1 executor.
-
-The SP1 guest reads four byte-vectors from its input: the public key, the message, the context string, and the signature.
-The guest verifies the signature with the FIPS 205 pure SLH-DSA verify function, `slh_verify`.
-The guest commits these public values:
-
-1. One verdict byte: 1 for accepted, 0 for rejected.
-2. The public key.
-3. One byte with the length of the context string.
-4. The context string.
-5. The message.
-
-A signature or public key with a wrong length gives a rejected verdict.
-FIPS 205 permits a context string of at most 255 bytes.
-`VerificationRequest::new` returns an error for a longer context string, so the host refuses it before the guest starts.
-If the guest input has a longer context string, the guest commits no public values, and the decoding of the public values fails.
-
-The SP1 guest calls the SP1 Keccak permutation precompile for every SHAKE256 permutation.
-The hash nodes and the hash addresses stay in Keccak lane format, so the guest does not convert bytes for each hash.
+The cycles and the prover gas are the median values for the vectors that must verify.
+The CPU proof time is from an **Intel(R) Xeon(R) Gold 5418Y** with 58.6 GB RAM.
+The README of each zkVM gives the full benchmark data and the commands to reproduce it.
 
 ## Prerequisites
 
@@ -58,27 +36,14 @@ You need these tools:
 
 1. A stable Rust toolchain, version 1.96 or newer.
    CI uses Rust 1.100.1.
-2. The SP1 toolchain v6.10.0.
-   The SP1 host compiles the guest program with it.
-3. The Protocol Buffers compiler, `protoc`.
-   The SP1 SDK build scripts use it.
-   On Debian or Ubuntu, install the `protobuf-compiler` package.
-4. GNU Make, for the recipes in the `Makefile`.
+2. GNU Make, for the recipes in the `Makefile`.
 
-Install the SP1 toolchain v6.10.0 with these commands:
-
-```bash
-curl -sSfL https://raw.githubusercontent.com/succinctlabs/sp1/v6.10.0/sp1up/sp1up -o sp1up
-bash sp1up --version v6.10.0
-```
-
-The `Makefile` adds `$HOME/.sp1/bin` to `PATH`.
+Each zkVM needs its own toolchain.
+`zkvms/sp1/README.md` describes the SP1 toolchain.
 
 > [!NOTE]
 > The recipe `make lint` also needs the local `rust-standards-check` tool.
 > External contributors are advised to ignore it for now.
-
-The CUDA proving benchmark needs a machine with an NVIDIA GPU and a CUDA installation that SP1 v6.10.0 supports.
 
 ## Tests
 
@@ -88,150 +53,50 @@ Run all tests with this command:
 make test
 ```
 
-Each test checks that a vector gives the verdict that ACVP expects.
-Most ACVP vectors have a changed signature, a changed message, or a signature with a wrong length, and these vectors must not verify.
-
-The SP1 execution tests only execute the guest program.
-They do not make proofs.
+Each test checks that a known answer test vector gives the expected verdict.
+Many vectors have a changed signature, a changed message, or a signature with a wrong length, and these vectors must not verify.
 
 Use these recipes for the other checks:
 
 | Recipe | Action |
 | --- | --- |
-| `make check` | Type-check all crates and targets. |
+| `make check` | Type-check the crates of every scheme and zkVM. |
 | `make fmt-check` | Check the format of all Rust code. |
-| `make clippy` | Run clippy with the workspace lint policy and `clippy.toml`. |
+| `make clippy` | Run clippy on the crates of every scheme and zkVM, with the workspace lint policy and `clippy.toml`. |
 | `make lint` | Run `make clippy`, then the local `rust-standards-check` tool. |
-| `make test-sp1` | Run only the SP1 execution tests. |
-| `make check-sp1-cuda` | Type-check the SP1 host with the CUDA proving backend. |
-| `make check-sp1-network` | Type-check the SP1 host with the prover network backend. |
-| `make sp1-guest` | Compile the SP1 guest program with the SP1 toolchain. |
+
+Each scheme and each zkVM also has targeted recipes, such as `make test-slh-dsa` and `make test-sp1`.
+The targeted recipes of a scheme need no zkVM toolchain.
+`signatures/<scheme>/scheme.mk` and `zkvms/<zkvm>/zkvm.mk` define the targeted recipes, and the root `Makefile` includes them.
 
 Run `make help` to see all recipes.
 
-## Benchmarks
+## Instructions for the contributors
 
-### Execution cost
+### To add a signature scheme
 
-Run this command to measure the SP1 execution cost of verify for the pure SLH-DSA vectors that must verify:
+1. Make the directory `signatures/<scheme>` with a `README.md`.
+2. Add the zkVM-agnostic crates to it, such as `core`, `circuit`, and `kat`.
+3. Add the known answer test vectors to `signatures/<scheme>/kats`, and record their source.
+4. Add the crates to `members` and to `workspace.dependencies` in the root `Cargo.toml`.
+5. Add `signatures/<scheme>/scheme.mk` with the recipes `check-<scheme>`, `clippy-<scheme>`, and `test-<scheme>`.
+6. In `scheme.mk`, add `<scheme>` to `SCHEMES`.
+7. Add `<scheme>` to the `scheme` matrix in `.github/workflows/ci.yml`.
+8. For each zkVM, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
+9. Add the new guest and host crates to `zkvms/<zkvm>/zkvm.mk`.
+10. Add one row for each parameter set and zkVM to the results table.
 
-```bash
-make bench-sp1-execution
-```
+### To add a zkVM
 
-This benchmark only executes the guest, so you can run it on any machine.
-It prints the instruction count, the syscall count, and the prover gas.
+1. Make the directory `zkvms/<zkvm>` with a `README.md` that describes the toolchain.
+2. For each signature scheme, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
+3. Add `zkvms/<zkvm>/zkvm.mk` with the recipes `guest-<zkvm>`, `check-<zkvm>`, `clippy-<zkvm>`, and `test-<zkvm>`.
+4. In `zkvm.mk`, add `<zkvm>` to `ZKVMS`.
+5. Name each benchmark recipe `bench-<zkvm>-<scheme>-<benchmark>`, such as `bench-sp1-slh-dsa-execution`.
+6. Name each example recipe `example-<zkvm>-<scheme>-<example>`, such as `example-sp1-slh-dsa-prove-on-spn`.
+7. Add `.github/scripts/setup-<zkvm>.sh`, which installs the toolchain on the CI runner.
+8. Add `<zkvm>` to the `zkvm` matrix in `.github/workflows/ci.yml`.
+9. Add one row for each signature scheme to the results table.
 
-| Metric | Minimum | Median | Maximum |
-| --- | ---: | ---: | ---: |
-| Instructions | 1348568 | 1358839 | 1358839 |
-| Syscalls | 2165 | 2207 | 2207 |
-| Prover gas | 4124810 | 4165390 | 4165390 |
-
-### Proving time
-
-Run one of these commands on a proving machine to measure the time to make a compressed STARK proof:
-
-```bash
-make bench-sp1-prove-cpu
-make bench-sp1-prove-cuda
-```
-
-Do not run these benchmarks on a machine with little memory.
-SP1 proving needs atleast 16GiB memory.
-
-```bash
-# CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
-
-sp1/prove_compressed/shake_128s_simple
-                        time:   [94.124 s 94.776 s 95.459 s]
-```
-
-### Proving on the Succinct Prover Network
-
-The example `prove_on_spn` sends one compressed proof request to the Succinct Prover Network (SPN).
-It uses the mainnet auction network, and it proves the verification of the first pure SLH-DSA vector that must verify.
-
-Before you run the example, deposit enough PROVE in the requester account on the network.
-Load the private key as an environment variable.
-For example, do following.
-
-```bash
-mkdir -p ~/.config/succinct
-install -m 600 /dev/null ~/.config/succinct/network.env
-```
-
-Open `~/.config/succinct/network.env` in an editor and add the line `export NETWORK_PRIVATE_KEY=0x...` with your key.
-
-Run the example with these commands:
-
-```bash
-source ~/.config/succinct/network.env
-make prove-sp1-spn
-```
-
-## Usage
-
-Use the `slh-dsa` crate and the `slh-dsa-sp1-guest` crate to verify a signature inside your own SP1 guest program.
-
-Add these dependencies to the `Cargo.toml` file of your SP1 guest program:
-
-```toml
-[dependencies]
-slh-dsa = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git", default-features = false }
-slh-dsa-sp1-guest = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git" }
-sp1-zkvm = "=6.10.0"
-```
-
-The last argument of `verify` is the Keccak permutation for SHAKE256.
-In the guest, use `Sp1Keccak`.
-It runs each permutation in the SP1 Keccak precompile, which costs much less to prove than Keccak implemented using RISC-V instructions.
-
-```rust
-#![no_main]
-
-use slh_dsa::{Context, PublicKey, Shake128s, Signature};
-use slh_dsa_sp1_guest::Sp1Keccak;
-
-sp1_zkvm::entrypoint!(main);
-
-fn main() {
-    let public_key_bytes = sp1_zkvm::io::read_vec();
-    let message = sp1_zkvm::io::read_vec();
-    let context_bytes = sp1_zkvm::io::read_vec();
-    let signature_bytes = sp1_zkvm::io::read_vec();
-
-    let public_key = PublicKey::<Shake128s>::from_bytes(&public_key_bytes);
-    let context = Context::new(&context_bytes);
-    let signature = Signature::<Shake128s>::from_bytes(&signature_bytes);
-    let is_valid = match (public_key, context, signature) {
-        (Ok(public_key), Ok(context), Ok(signature)) => public_key.verify(&message, context, &signature, Sp1Keccak),
-        (Err(_), _, _) | (_, Err(_), _) | (_, _, Err(_)) => false,
-    };
-
-    sp1_zkvm::io::commit(&is_valid);
-    sp1_zkvm::io::commit_slice(&public_key_bytes);
-    sp1_zkvm::io::commit(&context_bytes);
-    sp1_zkvm::io::commit_slice(&message);
-}
-```
-
-`from_bytes` returns an error when the public key or the signature has a wrong length.
-`Context::new` returns an error when the context string is longer than 255 bytes.
-Use `Context::empty()` when the signer used no context string.
-Use `verify_internal` only to verify a signature from the FIPS 205 internal interface, `slh_sign_internal`.
-
-The guest commits the public key, the context string, and the message, so the proof shows which inputs the result is for.
-`commit` writes the length of the context string before its bytes, so the public values show where the context string stops and the message starts.
-
-On the host, write the four byte vectors in the same order as the guest reads them:
-
-```rust
-use sp1_sdk::SP1Stdin;
-
-let mut stdin = SP1Stdin::new();
-stdin.write_vec(public_key_bytes);
-stdin.write_vec(message);
-stdin.write_vec(context_bytes);
-stdin.write_vec(signature_bytes);
-```
+The root `Makefile` includes each `scheme.mk` and `zkvm.mk` file automatically.
+`make check`, `make clippy`, and `make test` run the recipes of every name in `SCHEMES` and `ZKVMS`.

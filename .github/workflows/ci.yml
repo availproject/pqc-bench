@@ -12,7 +12,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUST_TOOLCHAIN: "1.100.1"
-  SP1_VERSION: "v6.10.0"
 
 jobs:
   format:
@@ -26,9 +25,22 @@ jobs:
           components: rustfmt
       - run: make fmt-check
 
-  lint:
-    name: Lint
+  links:
+    name: Link check
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress './**/*.md'
+
+  scheme:
+    name: Scheme (${{ matrix.scheme }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [slh-dsa]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
@@ -36,21 +48,29 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - uses: ./.github/actions/setup-sp1
         with:
-          sp1-version: ${{ env.SP1_VERSION }}
-      - run: make clippy
+          key: ${{ matrix.scheme }}
+      - run: make clippy-${{ matrix.scheme }}
+      - run: make test-${{ matrix.scheme }}
 
-  test:
-    name: Test (SP1 execution)
+  zkvm:
+    name: zkVM (${{ matrix.zkvm }}, ${{ matrix.task }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        zkvm: [sp1]
+        task: [clippy, test]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
       - uses: Swatinem/rust-cache@v2
-      - uses: ./.github/actions/setup-sp1
         with:
-          sp1-version: ${{ env.SP1_VERSION }}
-      - run: make test
+          key: ${{ matrix.zkvm }}-${{ matrix.task }}
+      - run: bash .github/scripts/setup-${{ matrix.zkvm }}.sh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: make ${{ matrix.task }}-${{ matrix.zkvm }}
