@@ -24,6 +24,6 @@ test-leanvm: ## Prove and verify leanVM aggregates of the known answer vectors
 bench-leanvm-lean-xmss-aggregation: ## Benchmark leanVM aggregation of 1 to 1200 leanXMSS signatures on an Avail GRANDPA precommit
 	RUSTFLAGS="$(LEANVM_BENCH_RUSTFLAGS)" cargo bench -p lean-xmss-leanvm-host --bench aggregation_cost --features experimental-prover
 
-.PHONY: bench-leanvm-lean-xmss-grandpa
-bench-leanvm-lean-xmss-grandpa: ## Benchmark leanVM proofs of GRANDPA justifications of 100, 600 and 1200 Avail authorities
-	RUSTFLAGS="$(LEANVM_BENCH_RUSTFLAGS)" cargo bench -p lean-xmss-leanvm-host --bench grandpa_justification_cost --features experimental-prover
+.PHONY: bench-leanvm-lean-xmss-vectorx
+bench-leanvm-lean-xmss-vectorx: ## Benchmark leanVM proofs of GRANDPA justifications of 100, 600 and 1200 Avail authorities
+	RUSTFLAGS="$(LEANVM_BENCH_RUSTFLAGS)" cargo bench -p lean-xmss-leanvm-host --bench vectorx_justification_cost --features experimental-prover

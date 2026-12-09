@@ -1,5 +1,8 @@
-use lean_xmss::{AuthoritySet, GrandpaJustification, GrandpaPrecommit, JustificationError, KEY_SEED_BYTE_LENGTH, KeySeed, LeafIndex, Signature, SigningKey};
-use lean_xmss_leanvm_host::{LeanVmGrandpaProver, LeanVmHostError};
+use lean_xmss::{
+    AuthoritySet, GrandpaJustification, GrandpaPrecommit, JustificationError, KEY_SEED_BYTE_LENGTH, KeySeed, LeafIndex, Signature, SigningKey, Vote,
+    header_hash,
+};
+use lean_xmss_leanvm_host::{LeanVmGrandpaProver, LeanVmHostError, MAX_ANCESTRY_HEADERS, MAX_HEADER_BYTE_LENGTH};
 use std::error::Error;
 
 const LOG_INV_RATE: usize = 2;
@@ -104,11 +107,87 @@ fn host_refuses_invalid_justifications_before_proving() -> Result<(), Box<dyn Er
         })
     );
 
-    let mut signers = justification(&keys, 1_000, &[0, 1])?.signers().to_vec();
-    signers.extend(justification(&keys, 1_001, &[3])?.signers().iter().cloned());
+    let mut votes = justification(&keys, 1_000, &[0, 1])?.votes().to_vec();
+    votes.extend(justification(&keys, 1_001, &[3])?.votes().iter().cloned());
     assert_eq!(
-        refusal(&GrandpaJustification::new(precommit(1_000), signers)),
+        refusal(&GrandpaJustification::with_ancestry(precommit(1_000), votes, Vec::new())),
         Some(JustificationError::InvalidSignature { authority_index: 3 })
     );
+
+    let (ancestry, child_hash, _) = descendants();
+    let target = precommit(1_000);
+    let off_ancestry = vec![
+        vote(&keys, 0, target.target_hash(), target.target_number())?,
+        vote(&keys, 1, child_hash, target.target_number() + 1)?,
+        vote(&keys, 3, [0x99; 32], target.target_number() + 1)?,
+    ];
+    assert_eq!(
+        refusal(&GrandpaJustification::with_ancestry(target, off_ancestry, ancestry)),
+        Some(JustificationError::NotDescendant { authority_index: 3 })
+    );
+    Ok(())
+}
+
+/// A header whose parent is `parent`: the parent hash first, as Avail's SCALE encoding starts, then `filler`.
+fn header(parent: [u8; 32], filler: u8, length: usize) -> Vec<u8> {
+    parent.into_iter().chain(std::iter::repeat(filler)).take(length).collect()
+}
+
+fn vote(keys: &[SigningKey], authority_index: u32, target_hash: [u8; 32], target_number: u32) -> Result<Vote, Box<dyn Error>> {
+    let signed = GrandpaPrecommit::new(target_hash, target_number, precommit(1_000).round(), precommit(1_000).set_id());
+    let key = keys.get(usize::try_from(authority_index)?).ok_or("no key at authority index")?;
+    Ok(Vote::new(
+        authority_index,
+        target_hash,
+        target_number,
+        key.sign(&signed.message(), SIGNING_LEAF_INDEX)?,
+    ))
+}
+
+/// The target's child, 40 bytes, and grandchild, 600 bytes (two block pairs and 56 bytes), with an unrelated header of
+/// exactly one block pair: the ancestry, then the child's and grandchild's hashes.
+fn descendants() -> (Vec<Vec<u8>>, [u8; 32], [u8; 32]) {
+    let child = header(precommit(1_000).target_hash(), 0xc1, 40);
+    let child_hash = header_hash(&child);
+    let grandchild = header(child_hash, 0xc2, 600);
+    let grandchild_hash = header_hash(&grandchild);
+    (vec![header([0x55; 32], 0xc3, 272), grandchild, child], child_hash, grandchild_hash)
+}
+
+#[test]
+fn votes_for_descendants_prove_and_verify() -> Result<(), Box<dyn Error>> {
+    let keys = keys(4)?;
+    let authorities = authorities(&keys);
+    let (ancestry, child_hash, grandchild_hash) = descendants();
+    let target = precommit(1_000);
+    let votes = vec![
+        vote(&keys, 0, target.target_hash(), target.target_number())?,
+        vote(&keys, 1, child_hash, target.target_number() + 1)?,
+        vote(&keys, 3, grandchild_hash, target.target_number() + 2)?,
+    ];
+    let justification = GrandpaJustification::with_ancestry(target, votes, ancestry);
+    let proof = LeanVmGrandpaProver::new(LOG_INV_RATE)?.prove(&authorities, &justification)?;
+    proof.verify()?;
+    proof.verify_statement(justification.statement_digest(&authorities))?;
+    Ok(())
+}
+
+#[test]
+fn host_refuses_an_ancestry_past_the_program_limits() -> Result<(), Box<dyn Error>> {
+    let keys = keys(4)?;
+    let authorities = authorities(&keys);
+    let prover = LeanVmGrandpaProver::new(LOG_INV_RATE)?;
+    let votes = justification(&keys, 1_000, &[0, 1, 3])?.votes().to_vec();
+
+    let too_many = vec![header([0; 32], 0, 32); MAX_ANCESTRY_HEADERS + 1];
+    assert!(matches!(
+        prover.prove(&authorities, &GrandpaJustification::with_ancestry(precommit(1_000), votes.clone(), too_many)),
+        Err(LeanVmHostError::TooManyAncestryHeaders { header_count }) if header_count == MAX_ANCESTRY_HEADERS + 1
+    ));
+    let too_long = vec![header([0; 32], 0, 32), header([0; 32], 0, MAX_HEADER_BYTE_LENGTH + 1)];
+    assert!(matches!(
+        prover.prove(&authorities, &GrandpaJustification::with_ancestry(precommit(1_000), votes, too_long)),
+        Err(LeanVmHostError::AncestryHeaderTooLong { position: 1 })
+    ));
     Ok(())
 }

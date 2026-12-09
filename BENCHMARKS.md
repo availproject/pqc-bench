@@ -9,7 +9,8 @@ Each section names the machine, the command that reproduces it, and the README t
 | :-- | :-- | :-- | --: | --: | --: | --: |
 | SLH-DSA-SHAKE-128s | SP1 v6.10.0 | One signature verifies | 1,358,839 | 94.8 s ¹ | compressed STARK | n/a |
 | leanXMSS | leanVM `7ae421f` | 1200 signatures verify, each on its own message | 634,645 | 1.43 s ² | 203.7 KiB | 8.72 ms |
-| leanXMSS | leanVM `7ae421f` | A GRANDPA justification: 801 of 1200 authorities signed one precommit | 470,107 | 1.23 s ² | 192.7 KiB | 5.42 ms |
+| leanXMSS | leanVM `7ae421f` | A GRANDPA justification: 801 of 1200 authorities voted for the target | 463,759 | 1.20 s ² | 194.2 KiB | 5.68 ms |
+| leanXMSS | leanVM `7ae421f` | The same, every vote for the target's grandchild through two 1 KiB headers | 616,923 | 1.19 s ² | 199.3 KiB | 5.46 ms |
 
 ¹ Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM.
 ² Apple M1 Max with 10 cores and 32 GB RAM, experimental prover, log inverse rate 2.
@@ -106,19 +107,22 @@ The whole run took 59 s and used at most 2.05 GiB RAM.
 
 ### GRANDPA justification in leanVM
 
-One proof, with this repository's [zkDSL program](zkvms/leanvm/lean-xmss/guest/grandpa_justification.py), that the fewest authorities above two thirds of N signed one precommit:
+One proof, with this repository's [zkDSL program](zkvms/leanvm/lean-xmss/guest/vectorx_justification.py), that the fewest authorities above two thirds of N voted for one commit target or its descendants, once with every vote for the target and once with every vote for its grandchild, through two ancestry headers of 1024 bytes:
 
 ```bash
-make bench-leanvm-lean-xmss-grandpa
+make bench-leanvm-lean-xmss-vectorx
 ```
 
-| Authorities | Signers | Cycles | Cycles per signer | Proof size | Proving time | Verification time |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 67 | 44,048 | 657 | 162.9 KiB | 0.144 s | 4.77 ms |
-| 600 | 401 | 237,898 | 593 | 185.5 KiB | 0.636 s | 5.45 ms |
-| 1200 | 801 | 470,107 | 586 | 192.7 KiB | 1.232 s | 5.42 ms |
+| Authorities | Signers | Votes for | Cycles | Cycles per signer | Proof size | Proving time | Verification time |
+| ---: | ---: | :-- | ---: | ---: | ---: | ---: | ---: |
+| 100 | 67 | target | 44,331 | 661 | 164.1 KiB | 0.143 s | 4.77 ms |
+| 100 | 67 | grandchild | 57,901 | 864 | 154.0 KiB | 0.170 s | 4.97 ms |
+| 600 | 401 | target | 235,177 | 586 | 185.4 KiB | 0.633 s | 5.48 ms |
+| 600 | 401 | grandchild | 312,229 | 778 | 191.9 KiB | 0.644 s | 5.46 ms |
+| 1200 | 801 | target | 463,759 | 578 | 194.2 KiB | 1.195 s | 5.68 ms |
+| 1200 | 801 | grandchild | 616,923 | 770 | 199.3 KiB | 1.193 s | 5.46 ms |
 
-The whole run, with 20 s of compilation, took 44 s and used at most 1.7 GiB RAM.
+The whole run took 65 s and used at most 1.8 GiB RAM.
 
 ## What the leanXMSS results show
 
@@ -130,9 +134,12 @@ The whole run, with 20 s of compilation, took 44 s and used at most 1.7 GiB RAM.
   It is still about 2.7 times the 75 KiB of the 1200 ed25519 signatures Avail uses today.
 - **Verification hardly grows with N.**
   It takes 5 ms to 9 ms from 1 to 1200 signatures.
-- **The full GRANDPA check costs about 11% more a signer than bare aggregation.**
-  At 1200 authorities a signer costs 586 cycles, against 528 a signature in aggregation.
-  The extra pays for hashing the authority set, binding each key to the message, and checking that no authority counts twice.
+- **The full GRANDPA check costs about 9% more a signer than bare aggregation.**
+  At 1200 authorities a signer voting for the target costs 578 cycles, against 528 a signature in aggregation.
+  The extra pays for hashing the authority set and checking that no authority counts twice.
+- **A vote for a descendant costs about 190 cycles more.**
+  It pays for the signer's own payload and message, and for the walk through the ancestry headers to the target.
+  With every one of 801 votes for a grandchild, the proof takes 617,000 cycles, and about the same 1.2 s to prove.
 
 ## Caveats
 
@@ -140,7 +147,7 @@ The whole run, with 20 s of compilation, took 44 s and used at most 1.7 GiB RAM.
 - leanVM's parameters are not final, and leanVM is not production ready.
 - The leanXMSS keys of the benchmarks are pruned to one leaf.
   A signature of a pruned key has the same size and verification cost as one of a full key.
-- The GRANDPA program counts only precommits for the target block, not for its descendants, and proves no block headers.
+- The GRANDPA program hashes ancestry headers with Keccak-256, not Avail's Blake2b, and proves no header ranges or authority set rotations.
   [Compared with Avail's GRANDPA](signatures/lean-xmss/README.md#compared-with-avails-grandpa) lists every gap against Avail and SP1 Vector.
 - There is no SP1 result for leanXMSS yet.
   leanVM's leanXMSS hashes with its own Keccak-256 crate, which SP1's Keccak precompile does not accelerate without a patch, so an unpatched SP1 run would mostly measure software Keccak.

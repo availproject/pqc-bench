@@ -6,12 +6,21 @@ use leanvm_lean_xmss::internals as lean_xmss_internals;
 use std::collections::BTreeMap;
 use std::panic::{self, AssertUnwindSafe};
 
-const PROGRAM_SOURCE: &str = include_str!("../../guest/grandpa_justification.py");
+const PROGRAM_SOURCE: &str = include_str!("../../guest/vectorx_justification.py");
 
 /// leanVM's `LX_DIGIT_GROUP`: codeword digits a dispatch covers (`crates/aggregation/src/hints.rs`).
 pub(crate) const LX_DIGIT_GROUP: usize = 4;
 /// leanVM's `LX_WINDOW`: leaf index bits a path dispatch covers (`crates/aggregation/src/hints.rs`).
 pub(crate) const LX_WINDOW: usize = 8;
+
+/// The bytes a Keccak hash continued across calls absorbs at a time: two 136-byte blocks, 17 cells.
+pub(crate) const BLOCK_PAIR_BYTES: usize = 272;
+/// The most ancestry headers a justification the program proves may carry.
+pub const MAX_ANCESTRY_HEADERS: usize = 64;
+/// The most whole block pairs an ancestry header may hold, before its last part.
+const MAX_HEADER_BLOCK_PAIRS: usize = 128;
+/// The longest ancestry header the program hashes: 128 block pairs and 271 bytes, 35,087 bytes.
+pub const MAX_HEADER_BYTE_LENGTH: usize = BLOCK_PAIR_BYTES * (MAX_HEADER_BLOCK_PAIRS + 1) - 1;
 
 /// The numbers of authorities and of signers a compiled GRANDPA justification program is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -74,6 +83,8 @@ fn placeholders(shape: &JustificationShape) -> Result<BTreeMap<String, String>, 
         ("LX_HEIGHT", leanvm_lean_xmss::LOG_LIFETIME.to_string()),
         ("LX_WINDOW", LX_WINDOW.to_string()),
         ("LX_DIGIT_GROUP", LX_DIGIT_GROUP.to_string()),
+        ("MAX_ANCESTRY", MAX_ANCESTRY_HEADERS.to_string()),
+        ("MAX_HEADER_PAIRS", MAX_HEADER_BLOCK_PAIRS.to_string()),
     ];
     Ok(values.into_iter().map(|(name, value)| (format!("{name}_PLACEHOLDER"), value)).collect())
 }

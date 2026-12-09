@@ -1,9 +1,11 @@
 //! The hint streams of the GRANDPA justification program.
 
-use crate::grandpa_program::{LX_DIGIT_GROUP, LX_WINDOW};
 use crate::leanvm_cells::{cell, cell_of_prefix, count};
 use crate::leanvm_host_error::LeanVmHostError;
-use lean_xmss::{AuthoritySet, GRANDPA_PRECOMMIT_PAYLOAD_BYTE_LENGTH, GrandpaJustification, Message, PUBLIC_KEY_BYTE_LENGTH, PublicKey, Signature};
+use crate::vectorx_program::{BLOCK_PAIR_BYTES, LX_DIGIT_GROUP, LX_WINDOW};
+use lean_xmss::{
+    AuthoritySet, GRANDPA_PRECOMMIT_PAYLOAD_BYTE_LENGTH, GrandpaJustification, Message, PARENT_HASH_BYTE_LENGTH, PUBLIC_KEY_BYTE_LENGTH, PublicKey, Signature,
+};
 use leanvm_lean_xmss::internals as lean_xmss_internals;
 use std::collections::BTreeMap;
 use verifier::E;
@@ -19,6 +21,16 @@ pub(crate) struct HintStreams(BTreeMap<&'static str, Vec<Vec<E>>>);
 impl HintStreams {
     fn push(&mut self, name: &'static str, entry: Vec<E>) {
         self.0.entry(name).or_default().push(entry);
+    }
+
+    /// Replaces entry `position` of stream `name`: a dishonest prover's edit, for the tests.
+    #[cfg(test)]
+    pub(crate) fn replace(&mut self, name: &'static str, position: usize, entry: Vec<E>) -> bool {
+        self.0
+            .get_mut(name)
+            .and_then(|entries| entries.get_mut(position))
+            .map(|slot| *slot = entry)
+            .is_some()
     }
 
     /// The streams as a prover takes them.
@@ -38,7 +50,9 @@ fn count_cell(exponent: usize) -> Result<E, LeanVmHostError> {
 /// The program's streams for `justification` over `authorities`.
 ///
 /// It checks nothing: a justification the host would refuse makes streams the program must refuse, which is what the
-/// prover's tests feed it. Each signer's gap is `g^{i_j} / g^{i_{j-1} + 1}`, a field element whatever the indices are.
+/// prover's tests feed it. Each signer's gap is `g^{i_j} / g^{i_{j-1} + 1}`, a field element whatever the indices are;
+/// a vote the ancestry does not link to the target gets an empty path, which ends away from the target; and a header
+/// shorter than its parent hash gets a zero slack, which is no g-power.
 pub(crate) fn justification_hints(authorities: &AuthoritySet, justification: &GrandpaJustification) -> Result<HintStreams, LeanVmHostError> {
     let mut streams = HintStreams::default();
     for public_key in authorities.public_keys() {
@@ -51,22 +65,45 @@ pub(crate) fn justification_hints(authorities: &AuthoritySet, justification: &Gr
         streams.push("authorities", vec![root, public_param]);
     }
 
+    let commit = justification.precommit();
     let mut payload = [0; 16 * PAYLOAD_CELLS];
-    for (slot, byte) in payload.iter_mut().zip(justification.precommit().localized_payload()) {
+    for (slot, byte) in payload.iter_mut().zip(commit.localized_payload()) {
         *slot = byte;
     }
     streams.push("payload", payload.as_chunks::<16>().0.iter().map(cell).collect());
+    streams.push("commit_target", hash_cells(&commit.target_hash()));
+    payload_byte_hints(&mut streams, &commit.target_hash(), commit.target_number())?;
 
-    let message = justification.precommit().message();
+    streams.push("header_count", vec![count_cell(justification.ancestry().len())?]);
+    for header in justification.ancestry() {
+        header_hints(&mut streams, header)?;
+    }
+
     let mut previous_index: Option<E> = None;
-    for (authority_index, signature) in justification.signers() {
-        let index = count_cell(usize::try_from(*authority_index).map_err(|_| hint_error("authority index past usize"))?)?;
+    for vote in justification.votes() {
+        let authority_index = vote.authority_index();
+        let index = count_cell(usize::try_from(authority_index).map_err(|_| hint_error("authority index past usize"))?)?;
         match previous_index {
             None => streams.push("signer_first", vec![index]),
             Some(previous) => streams.push("signer_gaps", vec![index * (previous * E::GEN).inv()]),
         }
         previous_index = Some(index);
-        let public_key = usize::try_from(*authority_index)
+
+        let precommit = vote.precommit(commit);
+        if precommit == *commit {
+            streams.push("signer_kind", vec![count_cell(0)?]);
+        } else {
+            streams.push("signer_kind", vec![count_cell(1)?]);
+            let path = justification.ancestry_path(&vote.target_hash()).unwrap_or_default();
+            streams.push("vote_steps", vec![count_cell(path.len())?]);
+            streams.push("vote_target", hash_cells(&vote.target_hash()));
+            for position in path {
+                streams.push("vote_path", vec![count_cell(position)?]);
+            }
+            payload_byte_hints(&mut streams, &vote.target_hash(), vote.target_number())?;
+        }
+
+        let public_key = usize::try_from(authority_index)
             .ok()
             .and_then(|position| authorities.public_key(position))
             .copied()
@@ -74,9 +111,51 @@ pub(crate) fn justification_hints(authorities: &AuthoritySet, justification: &Gr
             // only changes the codeword digits, and the program refuses its index before it reads any of them.
             .map_or_else(|| PublicKey::from_bytes(&[0; PUBLIC_KEY_BYTE_LENGTH]), Ok)
             .map_err(|_| hint_error("no stand-in public key"))?;
-        lean_xmss_hints(&mut streams, &public_key, signature, &message)?;
+        lean_xmss_hints(&mut streams, &public_key, vote.signature(), &precommit.message())?;
     }
     Ok(streams)
+}
+
+/// A 32-byte hash as two cells.
+fn hash_cells(hash: &[u8; 32]) -> Vec<E> {
+    hash.as_chunks::<16>().0.iter().map(cell).collect()
+}
+
+/// The bytes the program needs to build a precommit's payload from its target hash's cells: bytes 7 and 15 of each
+/// cell, which a one-byte shift moves across a half or out of the cell, then the target number's four bytes. Each in
+/// the exponent, `g^byte`, which the program range-checks and looks up.
+fn payload_byte_hints(streams: &mut HintStreams, target_hash: &[u8; 32], target_number: u32) -> Result<(), LeanVmHostError> {
+    let crossing = [7, 15, 23, 31].map(|position| target_hash.get(position).copied().unwrap_or_default());
+    for byte in crossing.into_iter().chain(target_number.to_le_bytes()) {
+        streams.push("payload_bytes", vec![count_cell(usize::from(byte))?]);
+    }
+    Ok(())
+}
+
+/// One ancestry header's streams: its length as `272 · pairs + rest` and as `32 + slack`, each in the exponent, then
+/// its bytes, a block pair of 17 cells an entry and the rest zero-padded to whole cells in one last entry.
+fn header_hints(streams: &mut HintStreams, header: &[u8]) -> Result<(), LeanVmHostError> {
+    streams.push("header_pairs", vec![count_cell(header.len() / BLOCK_PAIR_BYTES)?]);
+    streams.push("header_rest", vec![count_cell(header.len() % BLOCK_PAIR_BYTES)?]);
+    let slack = match header.len().checked_sub(PARENT_HASH_BYTE_LENGTH) {
+        Some(slack) => count_cell(slack)?,
+        None => E::ZERO,
+    };
+    streams.push("header_slack", vec![slack]);
+    for chunk in header.chunks(BLOCK_PAIR_BYTES) {
+        let cells = chunk
+            .chunks(16)
+            .map(|bytes| {
+                let mut padded = [0; 16];
+                for (slot, byte) in padded.iter_mut().zip(bytes) {
+                    *slot = *byte;
+                }
+                cell(&padded)
+            })
+            .collect();
+        streams.push("headers", cells);
+    }
+    Ok(())
 }
 
 /// One leanXMSS signature's streams, as leanVM's `aggregation` crate makes them (`lean_xmss_hints` and `digit_hints`

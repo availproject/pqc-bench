@@ -1,7 +1,7 @@
 # Editor and linter stubs for the zkDSL program next to this file, which the zkDSL compiler never reads: it skips
 # `from snark_lib import *`. Copied from leanVM crates/zkdsl_compiler/snark_lib.py at commit
 # 7ae421fbc928e4e561daef4afee31d809a3e180d (MIT or Apache-2.0, Copyright (c) 2026 leanEthereum), with the
-# placeholders of grandpa_justification.py declared at the end.
+# placeholders of vectorx_justification.py declared at the end.
 #
 # Import this in zkDSL .py files (`from snark_lib import *`) so editors and
 # linters resolve the builtins. The compiler skips the import; it does not
@@ -270,7 +270,7 @@ def keccak_cells(
     _ = cells, out, state, len, final
 
 
-# ---- placeholders of grandpa_justification.py, filled by the host (grandpa_program.rs) at compile time ----
+# ---- placeholders of vectorx_justification.py, filled by the host (vectorx_program.rs) at compile time ----
 AUTHORITY_COUNT_PLACEHOLDER: int = 0
 SIGNER_COUNT_PLACEHOLDER: int = 0
 W_PLACEHOLDER: int = 0
@@ -284,3 +284,5 @@ LX_TARGET_SUM_PLACEHOLDER: int = 0
 LX_HEIGHT_PLACEHOLDER: int = 0
 LX_WINDOW_PLACEHOLDER: int = 0
 LX_DIGIT_GROUP_PLACEHOLDER: int = 0
+MAX_ANCESTRY_PLACEHOLDER: int = 0
+MAX_HEADER_PAIRS_PLACEHOLDER: int = 0

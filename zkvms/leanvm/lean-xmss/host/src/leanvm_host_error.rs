@@ -11,6 +11,8 @@ pub enum LeanVmHostError {
     ProgramCompilation { reason: String },
     Justification { source: lean_xmss::JustificationError },
     Proving { reason: String },
+    TooManyAncestryHeaders { header_count: usize },
+    AncestryHeaderTooLong { position: usize },
 }
 
 impl fmt::Display for LeanVmHostError {
@@ -35,6 +37,16 @@ impl fmt::Display for LeanVmHostError {
             Self::ProgramCompilation { reason } => write!(formatter, "the GRANDPA justification program does not compile: {reason}"),
             Self::Justification { source } => write!(formatter, "the GRANDPA justification does not verify: {source}"),
             Self::Proving { reason } => write!(formatter, "leanVM cannot prove the GRANDPA justification: {reason}"),
+            Self::TooManyAncestryHeaders { header_count } => write!(
+                formatter,
+                "the justification carries {header_count} ancestry headers, more than the {} the program takes",
+                crate::MAX_ANCESTRY_HEADERS
+            ),
+            Self::AncestryHeaderTooLong { position } => write!(
+                formatter,
+                "ancestry header {position} is longer than the {} bytes the program hashes",
+                crate::MAX_HEADER_BYTE_LENGTH
+            ),
         }
     }
 }

@@ -33,5 +33,5 @@ harness = false
 workspace = true
 
 [[bench]]
-name = "grandpa_justification_cost"
+name = "vectorx_justification_cost"
 harness = false

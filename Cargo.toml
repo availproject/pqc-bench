@@ -42,6 +42,8 @@ aggregation = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc
 experimental_dispatch = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 isa = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 lean_vm = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
+# leanVM's own Keccak-256, for the leanVM-based crates only: the rest of the workspace uses `keccak` and `sha3`.
+leanvm-keccak256 = { package = "keccak256", git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 leanvm-lean-xmss = { package = "lean_xmss", git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d", default-features = false }
 stable_lean_vm_core = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }
 verifier = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }

@@ -11,7 +11,7 @@ leanVM ships one fixed guest, `guests/lean_ethereum.py`, that verifies many lean
 This directory proves two statements:
 
 - **Aggregation:** the host gives signatures to the fixed leanVM guest, and the proof attests that each public key signed its 32-byte message.
-- **GRANDPA justification:** the zkDSL program `lean-xmss/guest/grandpa_justification.py` of this repository proves that more than two thirds of a committed authority set signed one GRANDPA precommit.
+- **GRANDPA justification:** the zkDSL program `lean-xmss/guest/vectorx_justification.py` of this repository proves that more than two thirds of a committed authority set voted for one GRANDPA commit target or its descendants, linked to it by Keccak-256-hashed ancestry headers.
   It hashes the authority set and the precommit with Keccak-256 inside the proof, and checks that the signers have strictly increasing authority indices.
   Its leanXMSS verifier is copied from the fixed guest, at the commit that the root `Cargo.toml` pins.
 

@@ -94,35 +94,47 @@ These results are from one machine, and the leanVM parameters are not final.
 ## GRANDPA justification cost in leanVM
 
 The [leanVM GRANDPA program](../../zkvms/leanvm/README.md) proves a full GRANDPA justification, not only the signatures.
-It proves that M of N authorities, with M the fewest above two thirds of N, signed one precommit:
+It proves that M of N authorities, with M the fewest above two thirds of N, voted for one commit target or its descendants:
 
-- the authority set and the precommit are hashed with Keccak-256 inside the proof, into the public statement digest;
+- the authority set and the commit's precommit are hashed with Keccak-256 inside the proof, into the public statement digest;
 - each signer's authority index is greater than the one before and below N, so no authority counts twice;
-- each signer's leanXMSS signature verifies on Keccak-256 of the precommit's payload, under the key at its index.
+- each signer's leanXMSS signature verifies, under the key at its index, on Keccak-256 of its own precommit's payload, at the commit's round and set id;
+- each signer's precommit is the commit's, or one for a block that the ancestry headers link to the commit's target, by following parent hashes.
+
+The program hashes each ancestry header with Keccak-256 and reads its parent hash from its first 32 bytes.
+Avail hashes headers with Blake2b, so this assumes an Avail that hashes headers with Keccak-256 instead.
+A justification may carry up to 64 ancestry headers of up to 35,087 bytes each.
 
 Run this command to measure it:
 
 ```bash
-make bench-leanvm-lean-xmss-grandpa
+make bench-leanvm-lean-xmss-vectorx
 ```
 
-| Authorities | Signers | Cycles | Cycles per signer | Proof size | Proving time | Verification time |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 67 | 44,048 | 657 | 162.9 KiB | 0.144 s | 4.77 ms |
-| 600 | 401 | 237,898 | 593 | 185.5 KiB | 0.636 s | 5.45 ms |
-| 1200 | 801 | 470,107 | 586 | 192.7 KiB | 1.232 s | 5.42 ms |
+The benchmark proves each justification twice: once with every signer voting for the target, and once with every signer voting for the target's grandchild, through two ancestry headers of 1024 bytes.
+A real justification falls between the two: most votes are for the target itself.
+
+| Authorities | Signers | Votes for | Cycles | Cycles per signer | Proof size | Proving time | Verification time |
+| ---: | ---: | :-- | ---: | ---: | ---: | ---: | ---: |
+| 100 | 67 | target | 44,331 | 661 | 164.1 KiB | 0.143 s | 4.77 ms |
+| 100 | 67 | grandchild | 57,901 | 864 | 154.0 KiB | 0.170 s | 4.97 ms |
+| 600 | 401 | target | 235,177 | 586 | 185.4 KiB | 0.633 s | 5.48 ms |
+| 600 | 401 | grandchild | 312,229 | 778 | 191.9 KiB | 0.644 s | 5.46 ms |
+| 1200 | 801 | target | 463,759 | 578 | 194.2 KiB | 1.195 s | 5.68 ms |
+| 1200 | 801 | grandchild | 616,923 | 770 | 199.3 KiB | 1.193 s | 5.46 ms |
 
 These are from an **Apple M1 Max** with 10 cores and 32 GB RAM, with the experimental prover, log inverse rate 2, and code compiled for the CPU of the machine.
 The proving time is the mean of 3 proofs, after one proof that also compiles the program.
-The whole run, with 20 s of compilation, took 44 s and used at most 1.7 GiB RAM.
+The whole run took 65 s and used at most 1.8 GiB RAM.
 
-At 1200 authorities a signer costs 586 cycles, against 528 cycles a signature in the aggregation above, about 11% more.
-The difference is the work the aggregation does not do: hashing the 1200 keys of the set, writing the message into each key's entry, and checking each signer's index.
+At 1200 authorities a signer voting for the target costs 578 cycles, against 528 cycles a signature in the aggregation above, about 9% more.
+The difference is the work the aggregation does not do: hashing the 1200 keys of the set and checking each signer's index.
+A signer voting for the grandchild costs about 190 cycles more: its own payload, built from its target hash and eight range-checked bytes, one more Keccak permutation for its message, and two steps of the walk to the target.
+The proving time barely changes at 600 and 1200 authorities, though the cycle count grows by a third.
 The proof is also smaller and faster to verify than the aggregate proof.
 The aggregation guest is a much larger program, which also verifies child proofs and leanSPHINCS signatures.
 
 These results are from one machine, and the leanVM parameters are not final.
-Only precommits for the target itself count, not precommits for its descendants: see the gaps below.
 
 ## Compared with Avail's GRANDPA
 
@@ -135,21 +147,24 @@ These checks match Avail, from its runtime and from [SP1 Vector](https://github.
 | Threshold | `3 * signers > 2 * authorities` | The same, so 801 of 1200 |
 | Authorities | At most 1200 active validators (`MaxActiveValidators`) | Benchmarked at 100, 600, and 1200 |
 | Distinct signers | A set of signer keys | Strictly increasing authority indices |
+| Precommits for descendants | Each linked to the target by the `votes_ancestries` headers, through their parent hashes | The same, through the parent hash in each header's first 32 bytes |
 
 These differ:
 
 - **Signature scheme.** Avail's GRANDPA keys are ed25519, which sign the 53-byte payload itself.
   A leanXMSS key signs 32 bytes, so this program signs Keccak-256 of the payload.
   Avail validators would need leanXMSS GRANDPA keys, and leanXMSS is stateful: a validator must never sign twice at one leaf index, across restarts too.
-- **Precommits for descendants.** An Avail justification may hold precommits for descendants of its target, with the headers that link them to it (`votes_ancestries`).
-  SP1 Vector follows those links, and hashes each header with Blake2b.
-  This program counts only precommits for the target itself, so it refuses a justification whose supermajority needs the others.
+- **Header hash.** SP1 Vector hashes the ancestry headers with Blake2b, as Avail does.
+  This program hashes them with Keccak-256, which leanVM proves natively, so it needs an Avail that hashes headers with Keccak-256.
+- **Binding a vote to its target.** The payload holds the target hash one byte in, across the program's 16-byte cells, while a header hash is two whole cells.
+  The program rebuilds a signer's payload from the target's cells and eight hinted bytes, each range-checked as a byte, but does not check that the hinted bytes are the target's.
+  A wrong byte changes a few bytes of the payload's target hash, so the signature then covers another hash: passing off a vote for another block needs that block's hash to agree with a header hash on the other bytes, a Keccak collision.
 - **Malformed justifications.** SP1 Vector skips a precommit by a key outside the set and counts a repeated key once.
   This host refuses such a justification, so a real one would need those precommits removed first.
 - **Authority set commitment.** SP1 Vector chains SHA-256 over the keys, `h = sha256(h ‖ pk)`.
   This program hashes all keys at once with Keccak-256, so its commitment is not the one the Vector contract holds.
 - **Light client.** SP1 Vector also proves header ranges (decoding headers, linking them by Blake2b hash, and committing to them) and authority set rotations, from the consensus log of the epoch end header.
-  This program proves one justification on a target hash it takes as input, and checks no header.
+  This program proves one justification on a target hash it takes as input, and checks no header beyond the ancestry's links.
 
 So the benchmark measures the signature work and the supermajority check of an Avail justification, with leanXMSS in place of ed25519.
 It does not yet measure an Avail light client.

@@ -12,7 +12,9 @@ mod signed_message;
 #[cfg(feature = "signing")]
 mod signing_key;
 
-pub use grandpa_justification::{AuthoritySet, GrandpaJustification, JustificationError, is_supermajority};
+pub use grandpa_justification::{
+    AuthoritySet, GrandpaJustification, JustificationError, PARENT_HASH_BYTE_LENGTH, Vote, header_hash, is_supermajority, parent_hash,
+};
 pub use grandpa_precommit::{GRANDPA_PRECOMMIT_PAYLOAD_BYTE_LENGTH, GrandpaPrecommit};
 pub use leanvm_lean_xmss::{LeafIndex, MESSAGE_LEN as MESSAGE_BYTE_LENGTH, Message};
 pub use public_key::{PUBLIC_KEY_BYTE_LENGTH, PublicKey, PublicKeyLengthError};

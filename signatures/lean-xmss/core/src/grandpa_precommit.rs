@@ -1,6 +1,5 @@
 use core::iter;
 use leanvm_lean_xmss::Message;
-use sha3::{Digest, Keccak256};
 
 /// SCALE tag of `finality_grandpa::Message::Precommit`.
 const PRECOMMIT_MESSAGE_TAG: u8 = 1;
@@ -49,7 +48,7 @@ impl GrandpaPrecommit {
 
     #[must_use]
     pub fn message(&self) -> Message {
-        Keccak256::digest(self.localized_payload()).into()
+        leanvm_keccak256::hash(&self.localized_payload())
     }
 
     #[must_use]
@@ -102,7 +101,7 @@ mod tests {
 
     #[test]
     fn keccak_256_matches_the_ethereum_hash_of_the_empty_input() -> Result<(), Box<dyn Error>> {
-        let digest: [u8; 32] = Keccak256::digest([]).into();
+        let digest = leanvm_keccak256::hash(&[]);
         assert_eq!(digest.as_slice(), const_hex::decode(KECCAK_256_OF_EMPTY_INPUT_HEX)?.as_slice());
         Ok(())
     }

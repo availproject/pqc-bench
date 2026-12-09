@@ -5,21 +5,31 @@
 
 # The GRANDPA justification program: zkDSL, not runnable Python (see leanVM
 # crates/zkdsl_compiler/zkDSL.md). It proves that more than two thirds of a committed
-# set of AUTHORITY_COUNT equally weighted leanXMSS authorities signed one GRANDPA
-# precommit:
+# set of AUTHORITY_COUNT equally weighted leanXMSS authorities voted for one GRANDPA
+# commit target or its descendants:
 #
 # - the public input is keccak256(set_root ‖ payload), 32 bytes as two cells, where
-#   set_root = keccak256(pk_0 ‖ … ‖ pk_{N-1}) and payload is the 53-byte localized
-#   payload (Message::Precommit(precommit), round, set_id).encode();
-# - the message every signer signs is keccak256(payload), hashed once here;
+#   set_root = keccak256(pk_0 ‖ … ‖ pk_{N-1}) and payload is the commit's 53-byte
+#   localized payload (Message::Precommit(target_hash, target_number), round, set_id).encode();
 # - SIGNER_COUNT signers, at strictly increasing authority indices below
-#   AUTHORITY_COUNT, each have a valid leanXMSS signature on that message under the key
-#   at their index.
+#   AUTHORITY_COUNT, each have a valid leanXMSS signature, under the key at their index,
+#   on keccak256 of their own precommit's payload, at the commit's round and set id;
+# - a signer's precommit is the commit's own, or one for a block that the hinted ancestry
+#   headers link to the commit's target: each header's hash is keccak256 of its bytes
+#   (an Avail that hashes headers with Keccak-256, not Blake2b), its parent hash its
+#   first 32 bytes, and the walk from the signer's target follows parents to the target.
+#
+# The payload holds the target hash one byte in, across cell boundaries, while a header
+# hash is two whole cells. A signer's payload cells are built from its target's cells
+# with shifted(), from four hinted bytes and the number's four, each range-checked as a
+# byte. A wrong hinted byte still gives a byte, which changes at most a few bytes of the
+# payload's hash field: passing off a signature on another block then needs that block's
+# hash to agree with a header's hash on the other bytes, a Keccak collision.
 #
 # SIGNER_COUNT > 2 * AUTHORITY_COUNT / 3 is checked by the host before it compiles a
 # shape, so a program of a shape is a program of a supermajority.
 #
-# Every *_PLACEHOLDER is filled by the host (lean-xmss-leanvm-host, grandpa_program.rs).
+# Every *_PLACEHOLDER is filled by the host (lean-xmss-leanvm-host, vectorx_program.rs).
 from snark_lib import *
 
 # ------------------------------------------------------------------ the shape
@@ -30,6 +40,28 @@ SIGNER_COUNT = SIGNER_COUNT_PLACEHOLDER
 ENTRY_CELLS = 4
 PAYLOAD_BYTES = 53
 STATEMENT_BYTES = 32 + PAYLOAD_BYTES
+
+# ------------------------------------------------------------------ the ancestry
+MAX_ANCESTRY = MAX_ANCESTRY_PLACEHOLDER
+MAX_HEADER_PAIRS = MAX_HEADER_PAIRS_PLACEHOLDER
+KECCAK_STATE = 13
+# A hash continued across calls absorbs a block pair at a time: 272 bytes, 17 cells.
+PAIR_BYTES = 272
+PAIR_CELLS = 17
+PARENT_BYTES = 32
+# A header entry: the header's hash, then its parent hash.
+HEADER_CELLS = 4
+# The context every signer reads: the commit's message (2 cells), its target hash (2),
+# the payload's third and fourth cells less a signer's own bytes (2), the header count.
+CONTEXT_CELLS = 7
+
+# ------------------------------------------------------------------ byte shifting
+# Literals are field words: 256 is x^8, which moves each 8-byte half of a cell up one
+# byte; 27 is x^4 + x^3 + x + 1, where a byte pushed past x^63 folds back in; and
+# 18446744073709551616 is y, the cell's high half.
+BYTE_SHIFT = 256
+OVERFLOW_FOLD = 27
+HIGH_HALF = 18446744073709551616
 
 # ======================================================================================
 # Copied from leanVM guests/lean_ethereum.py at commit
@@ -234,7 +266,145 @@ def verify_lean_xmss(signer):
 # ============================================================ end of the leanVM copy
 
 
+@inline
+def shifted(value, first, byte7, byte15):
+    # The cell of (first, bytes 0..15 of value), byte7 and byte15 value's bytes 7 and 15:
+    # x^8 moves both halves up a byte, byte 7 crosses into the high half, byte 15 leaves.
+    return value * BYTE_SHIFT + (byte7 + byte15 * HIGH_HALF) * OVERFLOW_FOLD + byte7 * HIGH_HALF + first
+
+
+@inline
+def payload_byte(table):
+    # A hinted byte g^b, range-checked, as the field word b.
+    b = hint_witness("payload_bytes")
+    assert log(b) < 256
+    return table[b]
+
+
+@inline
+def target_number(table):
+    # A target number from its four little-endian bytes: below 2^32, so x^8 times it
+    # stays in the low half and cannot reach the round's bytes.
+    n0 = payload_byte(table)
+    n1 = payload_byte(table)
+    n2 = payload_byte(table)
+    n3 = payload_byte(table)
+    return n0 + n1 * 256 + n2 * 65536 + n3 * 16777216
+
+
+def zero_state(chain):
+    for k in unroll(0, KECCAK_STATE):
+        chain[GEN ** k] = 0
+    return
+
+
+def header_tail(state, blk, k: Const):
+    # The last k bytes of a header, after its whole block pairs, and its hash.
+    digest = StackBuf(2)
+    if const(k == 0):
+        keccak_cells([0], digest, state=state[0:KECCAK_STATE], len=0)
+    else:
+        hint_witness(blk[0:(k + 15) // 16], "headers")
+        keccak_cells(blk[0:(k + 15) // 16], digest, state=state[0:KECCAK_STATE], len=k)
+    return digest[0], digest[1]
+
+
+def hash_header(entry):
+    # One header: its length 272 * pairs + rest, at least its 32-byte parent hash, so the
+    # two cells read as the parent below are hashed. The bytes past rest in the last cell
+    # are not checked: a nonzero one hashes another message, which helps nothing.
+    pairs = hint_witness("header_pairs")
+    assert log(pairs) < MAX_HEADER_PAIRS
+    rest = hint_witness("header_rest")
+    assert log(rest) < PAIR_BYTES
+    slack = hint_witness("header_slack")
+    assert log(slack) < MAX_HEADER_PAIRS * PAIR_BYTES + PAIR_BYTES
+    assert slack * GEN ** PARENT_BYTES == pairs ** PAIR_BYTES * rest
+    cells = HeapBuf((pairs * GEN) ** PAIR_CELLS)
+    chain = HeapBuf((pairs * GEN) ** KECCAK_STATE)
+    zero_state(chain)
+    for xq in mul_range(1, pairs):
+        st = chain * xq ** KECCAK_STATE
+        nxt = st * GEN ** KECCAK_STATE
+        blk = cells * xq ** PAIR_CELLS
+        hint_witness(blk[0:PAIR_CELLS], "headers")
+        keccak_cells(blk[0:PAIR_CELLS], nxt[0:KECCAK_STATE], state=st[0:KECCAK_STATE], final=0)
+    last = chain * pairs ** KECCAK_STATE
+    tail = cells * pairs ** PAIR_CELLS
+    d0, d1 = match(log(rest), range(0, PAIR_BYTES), lambda k: header_tail(last, tail, k))
+    entry[1] = d0
+    entry[GEN] = d1
+    entry[GEN ** 2] = cells[1]
+    entry[GEN ** 3] = cells[GEN]
+    return
+
+
+def hash_headers(headers, count):
+    for k in mul_range(1, count):
+        hash_header(headers * k ** HEADER_CELLS)
+    return
+
+
+def descendant_message(context, headers, table):
+    # A signer's own precommit, for a block the ancestry links to the commit's target.
+    steps = hint_witness("vote_steps")
+    assert log(steps) < MAX_ANCESTRY + 1
+    path = HeapBuf((steps * GEN) ** 2)
+    target = StackBuf(2)
+    hint_witness(target, "vote_target")
+    path[1] = target[0]
+    path[GEN] = target[1]
+    count = context[GEN ** 6]
+    # Each step goes from a block to its parent, through the header at a hinted position
+    # below the header count, whose hash is that block's.
+    for s in mul_range(1, steps):
+        at = path * s ** 2
+        position = hint_witness("vote_path")
+        assert log(position) < log(count)
+        header = headers * position ** HEADER_CELLS
+        assert header[1] == at[1]
+        assert header[GEN] == at[GEN]
+        at[GEN ** 2] = header[GEN ** 2]
+        at[GEN ** 3] = header[GEN ** 3]
+    end = path * steps ** 2
+    assert end[1] == context[GEN ** 2]
+    assert end[GEN] == context[GEN ** 3]
+
+    # The payload: tag 1, the target hash, the number, then the commit's round and set id.
+    a7 = payload_byte(table)
+    a15 = payload_byte(table)
+    b7 = payload_byte(table)
+    b15 = payload_byte(table)
+    number = target_number(table)
+    payload = StackBuf(4)
+    payload[0] = shifted(target[0], 1, a7, a15)
+    payload[1] = shifted(target[1], a15, b7, b15)
+    payload[2] = b15 + number * BYTE_SHIFT + context[GEN ** 4]
+    payload[3] = context[GEN ** 5]
+    message = StackBuf(2)
+    keccak_cells(payload, message, len=PAYLOAD_BYTES)
+    return message[0], message[1]
+
+
+def signer_message(context, headers, table, k: Const):
+    # Kind 0 voted for the commit's own precommit, whose message is hashed once; kind 1
+    # for a descendant, at the commit's round and set id.
+    if const(k == 0):
+        return context[1], context[GEN]
+    m0, m1 = descendant_message(context, headers, table)
+    return m0, m1
+
+
 def main():
+    # ---- buffers sized before any call ----
+    count = hint_witness("header_count")
+    assert log(count) < MAX_ANCESTRY + 1
+    headers = HeapBuf((count * GEN) ** HEADER_CELLS)
+    context = HeapBuf(CONTEXT_CELLS)
+    table = HeapBuf(256)
+    for b in unroll(0, 256):
+        table[GEN ** b] = b
+
     # ---- the authority set ----
     # Entry i of `entries` is authority i's key, then the message, ENTRY_CELLS cells.
     # The keys are hinted, then hashed in authority order into the set root, which the
@@ -246,7 +416,7 @@ def main():
     set_root = StackBuf(2)
     keccak_cells([entries[GEN ** (ENTRY_CELLS * (c // 2) + c % 2)] for c in unroll(0, 2 * AUTHORITY_COUNT)], set_root)
 
-    # ---- the precommit ----
+    # ---- the commit ----
     # The 53 payload bytes, zero-padded to four cells. Bytes 53..64 are not checked
     # here: they enter both hashes below as given, so any nonzero one changes the
     # statement digest, which then matches the verifier's (computed over the zero
@@ -261,11 +431,28 @@ def main():
     p[1] = statement[0]
     p[GEN] = statement[1]
 
-    # Every entry carries the message, which verify_lean_xmss reads from it.
-    for a in mul_range(1, GEN ** AUTHORITY_COUNT):
-        entry = entries * (a ** ENTRY_CELLS)
-        entry[GEN ** 2] = message[0]
-        entry[GEN ** 3] = message[1]
+    # The commit's target hash as two whole cells, checked against the payload, and the
+    # payload's third cell less the target's last byte and the number: the round and
+    # set id bytes every signer's payload shares.
+    commit_target = StackBuf(2)
+    hint_witness(commit_target, "commit_target")
+    a7 = payload_byte(table)
+    a15 = payload_byte(table)
+    b7 = payload_byte(table)
+    b15 = payload_byte(table)
+    number = target_number(table)
+    assert shifted(commit_target[0], 1, a7, a15) == payload[0]
+    assert shifted(commit_target[1], a15, b7, b15) == payload[1]
+    context[1] = message[0]
+    context[GEN] = message[1]
+    context[GEN ** 2] = commit_target[0]
+    context[GEN ** 3] = commit_target[1]
+    context[GEN ** 4] = payload[2] + b15 + number * BYTE_SHIFT
+    context[GEN ** 5] = payload[3]
+    context[GEN ** 6] = count
+
+    # ---- the ancestry ----
+    hash_headers(headers, count)
 
     # ---- the signers ----
     # indices[j] = g^{i_j}, the authority index of signer j. The first is below
@@ -283,6 +470,14 @@ def main():
         indices[j] = indices[j / GEN] * GEN * gap
     assert log(indices[GEN ** (SIGNER_COUNT - 1)]) < AUTHORITY_COUNT
 
+    # Each signer's message goes into its own entry, which verify_lean_xmss reads: the
+    # indices are distinct, so each entry is written once.
     for j in mul_range(1, GEN ** SIGNER_COUNT):
-        verify_lean_xmss(entries * (indices[j] ** ENTRY_CELLS))
+        entry = entries * (indices[j] ** ENTRY_CELLS)
+        kind = hint_witness("signer_kind")
+        assert log(kind) < 2
+        m0, m1 = match(log(kind), range(0, 2), lambda k: signer_message(context, headers, table, k))
+        entry[GEN ** 2] = m0
+        entry[GEN ** 3] = m1
+        verify_lean_xmss(entry)
     return
