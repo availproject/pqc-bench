@@ -33,7 +33,7 @@ clippy: sp1-guest ## Run strict clippy with the workspace lint policy (CI guard)
 
 .PHONY: sp1-guest
 sp1-guest: ## Compile the SP1 guest ELF with the succinct toolchain
-	cd zkvms/sp1/guest && cargo prove build
+	cd zkvms/sp1/slh-dsa/guest && cargo prove build
 
 .PHONY: test-sp1
 test-sp1: ## Execute every known answer vector inside the SP1 guest (no proving)
