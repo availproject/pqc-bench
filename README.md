@@ -3,32 +3,21 @@
 This repository measures the cost to verify digital signatures inside zkVMs.
 Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a guest program and a host for each scheme.
 
-> [!IMPORTANT]
-> **SLH-DSA-SHAKE-128s signature verification, proved on the Succinct Prover Network for 0.05 USD.**
->
-> 🔗 <https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278>
->
-> | Input | Cycles | Prover gas | Proof time | Cost |
-> | :-- | --: | --: | --: | --: |
-> | [ACVP case 337](signatures/slh-dsa/kats/slh-dsa-shake-128s-sigver.kat#L1) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE |
-
-> [!NOTE]
->
-> - **Input:** public key 32 B, message 6408 B, context 141 B, signature 7856 B.
-> - **Proof:** compressed STARK on SP1, with the verdict "accepted".
-> - **Cost:** [base fee + PGU × price per PGU](https://docs.succinct.xyz/docs/sp1/prover-network/faq) = 0.455373 + 4165390 × 0.37 × 10⁻⁹ = 0.4569 PROVE.
-> - **USD:** at [0.108795 USD per PROVE](https://www.coingecko.com/en/coins/succinct) on 2026-12-08 11:16 UTC.
-> - **Reproduce:** see [Proving on the Succinct Prover Network](zkvms/sp1/README.md#proving-on-the-succinct-prover-network).
-
 ## Results
 
-| Scheme | Parameter set | zkVM | Proof | Cycles | Prover gas | CPU proof time | SPN cost |
-| :-- | :-- | :-- | :-- | --: | --: | --: | --: |
-| [SLH-DSA](signatures/slh-dsa/README.md) | SHAKE-128s | [SP1 v6.10.0](zkvms/sp1/README.md) | Compressed STARK | 1,358,839 | 4,165,390 PGU | 94.8 s | 0.4569 PROVE |
+| Statement | Scheme | zkVM | Cycles | Proof size | Proving time | Verification time | Machine |
+| :-- | :-- | :-- | --: | --: | --: | --: | :-- |
+| Aggregate of 1200 signatures | [leanXMSS](signatures/lean-xmss/README.md#aggregation-cost-in-leanvm) | [leanVM `7ae421f`](zkvms/leanvm/README.md) | 634,645 | 203.7 KiB | 1.43 s | 8.72 ms | M1 Max |
+| GRANDPA justification, 801 of 1200 authorities | [leanXMSS](signatures/lean-xmss/README.md#grandpa-justification-cost-in-leanvm) | [leanVM `7ae421f`](zkvms/leanvm/README.md) | 463,759 | 194.2 KiB | 1.20 s | 5.68 ms | M1 Max |
+| BABE header range, 64 headers, 1200 authorities | [leanXMSS](signatures/lean-xmss/README.md#babe-header-range-cost-in-leanvm) | [leanVM `7ae421f`](zkvms/leanvm/README.md) | 2,871,741 | 201.5 KiB | 2.90 s | 7.06 ms | M1 Max |
+| One signature verification | [SLH-DSA-SHAKE-128s](signatures/slh-dsa/README.md) | [SP1 v6.10.0](zkvms/sp1/README.md) | 1,358,839 | n/a | 94.8 s | n/a | Xeon Gold 5418Y |
 
-The cycles and the prover gas are the median values for the vectors that must verify.
-The CPU proof time is from an **Intel(R) Xeon(R) Gold 5418Y** with 58.6 GB RAM.
-The README of each zkVM gives the full benchmark data and the commands to reproduce it.
+- **M1 Max:** Apple M1 Max, 10 cores, 32 GB RAM; leanVM's experimental prover at log inverse rate 2, compiled for the machine's CPU.
+- **Xeon Gold 5418Y:** Intel Xeon Gold 5418Y, 58.6 GB RAM; SP1 compressed STARK on the CPU.
+- The SLH-DSA cycles are the median over the vectors that must verify. Its prover gas and Succinct Prover Network cost are in the [SP1 README](zkvms/sp1/README.md).
+
+Each row links to the README with the full results and the command that reproduces them.
+[BENCHMARKS.md](BENCHMARKS.md) indexes every benchmark, and [`bench/`](bench) keeps the raw output of each run.
 
 ## Prerequisites
 

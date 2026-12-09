@@ -1,1 +1,5 @@
 /target
+
+# Superpowers workflow artifacts: scratch workspaces and design/plan documents
+/.superpowers/
+/docs/superpowers/

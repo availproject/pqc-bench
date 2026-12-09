@@ -1,0 +1,32 @@
+[package]
+name = "lean-xmss"
+description = "no_std leanXMSS verification and the Avail GRANDPA precommit message, over the leanVM leanXMSS crate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+signing = ["leanvm-lean-xmss/std", "dep:leanvm-lean-vrf"]
+
+[dependencies]
+leanvm-keccak256 = { workspace = true }
+leanvm-lean-xmss = { workspace = true }
+parity-scale-codec = { workspace = true }
+leanvm-lean-vrf = { workspace = true, optional = true }
+
+[dev-dependencies]
+const-hex = { workspace = true, features = ["alloc"] }
+criterion = { workspace = true }
+# An independent Keccak-256, to check the leanVM one against.
+sha3 = { workspace = true }
+
+[[bench]]
+name = "native_cost"
+harness = false
+required-features = ["signing"]
+
+[lints]
+workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "lean-xmss-kat"
+description = "Known answer test vectors for leanXMSS signatures on Avail GRANDPA precommits"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+const-hex = { workspace = true, features = ["std"] }
+lean-xmss = { workspace = true }
+
+[dev-dependencies]
+lean-xmss = { workspace = true, features = ["signing"] }
+
+[[example]]
+name = "generate_vectors"
+
+[lints]
+workspace = true
