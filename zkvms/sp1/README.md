@@ -124,8 +124,8 @@ Add these dependencies to the `Cargo.toml` file of your SP1 guest program:
 
 ```toml
 [dependencies]
-slh-dsa = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git", default-features = false }
-slh-dsa-sp1-guest = { git = "https://github.com/itzmeanjan/slh-dsa.zk.git" }
+slh-dsa = { git = "https://github.com/availproject/pq-bench.git", default-features = false }
+slh-dsa-sp1-guest = { git = "https://github.com/availproject/pq-bench.git" }
 sp1-zkvm = "=6.10.0"
 ```
 
