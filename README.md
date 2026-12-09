@@ -79,13 +79,23 @@ Run `make help` to see all recipes.
 2. Add the zkVM-agnostic crates to it, such as `core`, `circuit`, and `kat`.
 3. Add the known answer test vectors to `signatures/<scheme>/kats`, and record their source.
 4. Add the crates to `members` and to `workspace.dependencies` in the root `Cargo.toml`.
-5. For each zkVM, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
-6. Add one row for each parameter set and zkVM to the results table.
+5. Add `signatures/<scheme>/scheme.mk` with the recipes `check-<scheme>`, `clippy-<scheme>`, and `test-<scheme>`.
+6. In `scheme.mk`, add `<scheme>` to `SCHEMES`.
+7. Add `<scheme>` to the `scheme` matrix in `.github/workflows/ci.yml`.
+8. For each zkVM, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
+9. Add the new guest and host crates to `zkvms/<zkvm>/zkvm.mk`.
+10. Add one row for each parameter set and zkVM to the results table.
 
 ### To add a zkVM
 
 1. Make the directory `zkvms/<zkvm>` with a `README.md` that describes the toolchain.
 2. For each signature scheme, add a guest program and a host in `zkvms/<zkvm>/<scheme>`.
-3. Add `Makefile` recipes with the zkVM name in them, such as `test-<zkvm>` and `bench-<zkvm>-execution`.
-4. Add a CI setup action for the toolchain in `.github/actions/setup-<zkvm>`.
-5. Add one row for each signature scheme to the results table.
+3. Add `zkvms/<zkvm>/zkvm.mk` with the recipes `guest-<zkvm>`, `check-<zkvm>`, `clippy-<zkvm>`, and `test-<zkvm>`.
+4. In `zkvm.mk`, add `<zkvm>` to `ZKVMS`.
+5. Name each benchmark recipe `bench-<zkvm>-<scheme>-<benchmark>`, such as `bench-sp1-slh-dsa-execution`.
+6. Add `.github/scripts/setup-<zkvm>.sh`, which installs the toolchain on the CI runner.
+7. Add `<zkvm>` to the `zkvm` matrix in `.github/workflows/ci.yml`.
+8. Add one row for each signature scheme to the results table.
+
+The root `Makefile` includes each `scheme.mk` and `zkvm.mk` file automatically.
+`make check`, `make clippy`, and `make test` run the recipes of every name in `SCHEMES` and `ZKVMS`.
