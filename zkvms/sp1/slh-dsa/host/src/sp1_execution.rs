@@ -1,18 +1,18 @@
 use slh_dsa_circuit::VerificationClaim;
 use sp1_sdk::ExecutionReport;
 
-pub struct Sp1Execution {
-    claim: VerificationClaim,
+pub struct Sp1Execution<Claim = VerificationClaim> {
+    claim: Claim,
     report: ExecutionReport,
 }
 
-impl Sp1Execution {
-    pub(crate) fn new(claim: VerificationClaim, report: ExecutionReport) -> Self {
+impl<Claim> Sp1Execution<Claim> {
+    pub(crate) fn new(claim: Claim, report: ExecutionReport) -> Self {
         Self { claim, report }
     }
 
     #[must_use]
-    pub fn claim(&self) -> &VerificationClaim {
+    pub fn claim(&self) -> &Claim {
         &self.claim
     }
 

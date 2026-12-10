@@ -22,6 +22,7 @@ sp1-build = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
+slh-dsa = { workspace = true, features = ["native-keccak"] }
 slh-dsa-kat = { workspace = true }
 
 [[bench]]
