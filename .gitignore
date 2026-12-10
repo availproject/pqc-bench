@@ -3,3 +3,5 @@
 # Superpowers workflow artifacts: scratch workspaces and design/plan documents
 /.superpowers/
 /docs/superpowers/
+# cargo-zisk builds each ZisK guest in its own target directory
+/zkvms/zisk/*/guest/target

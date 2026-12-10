@@ -8,6 +8,7 @@ members = [
     "zkvms/leanvm/lean-xmss/host",
     "zkvms/sp1/slh-dsa/guest",
     "zkvms/sp1/slh-dsa/host",
+    "zkvms/zisk/slh-dsa/guest",
 ]
 resolver = "3"
 
@@ -37,6 +38,7 @@ sha3 = { version = "=0.10.8", default-features = false }
 sp1-build = "=6.10.0"
 sp1-sdk = "=6.10.0"
 sp1-zkvm = "=6.10.0"
+ziskos = "=1.4.0-alpha"
 
 # leanVM at main on 2026-12-08: https://github.com/leanEthereum/leanVM/commit/7ae421fbc928e4e561daef4afee31d809a3e180d
 aggregation = { git = "https://github.com/leanEthereum/leanVM", rev = "7ae421fbc928e4e561daef4afee31d809a3e180d" }

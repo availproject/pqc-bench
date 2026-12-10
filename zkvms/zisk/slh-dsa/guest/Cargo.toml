@@ -1,0 +1,50 @@
+[package]
+name = "slh-dsa-zisk-guest"
+description = "ZisK zkVM guest program for SLH-DSA signature verification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+slh-dsa = { workspace = true }
+slh-dsa-circuit = { workspace = true }
+ziskos = { workspace = true }
+
+# The workspace lints, except that `unsafe_code` is `deny` instead of `forbid`:
+# ZisK's Keccak-f precompile is an `unsafe extern "C"` function, and `ZiskKeccak` calls it under `#[expect(unsafe_code)]`.
+[lints.rust]
+unsafe_code = "deny"
+unreachable_pub = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+as_conversions = "deny"
+clone_on_ref_ptr = "deny"
+dbg_macro = "deny"
+exit = "deny"
+expect_used = "deny"
+get_unwrap = "deny"
+indexing_slicing = "deny"
+let_underscore_must_use = "deny"
+min_ident_chars = "deny"
+mem_forget = "deny"
+panic = "deny"
+partial_pub_fields = "deny"
+rest_pat_in_fully_bound_structs = "deny"
+shadow_unrelated = "deny"
+single_char_lifetime_names = "deny"
+str_to_string = "deny"
+string_slice = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_in_result = "deny"
+unwrap_used = "deny"
+wildcard_enum_match_arm = "deny"
