@@ -6068,6 +6068,7 @@ name = "slh-dsa-circuit"
 version = "0.1.0"
 dependencies = [
  "const-hex",
+ "sha3 0.10.8",
  "slh-dsa",
  "slh-dsa-kat",
 ]
