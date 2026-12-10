@@ -125,21 +125,23 @@ Raw output in [bench/sp1-lean-xmss-vectorx.md](../../bench/sp1-lean-xmss-vectorx
 
 Mainnet auction, 2026-12-10. Proving is the network's created-to-fulfilled time (whole seconds); wall time adds the
 upload, the auction, polling and the download, as the example measured it. Verification ran on the M1 Max. Cost is
-gas used times the gas price, 0.4 gwei of PROVE a gas unit. Request links are in the raw results.
+the network's base fee, 0.455373 PROVE a request, plus gas used times the gas price, 0.4 gwei of PROVE a gas unit;
+USD is at 0.10 USD a PROVE. The base fee is the one the SLH-DSA request of 2026-12-08 paid, and is 86 % to 99.7 % of
+each request's cost, so a request costs about the same whatever it proves. Request links are in the raw results.
 
-| Statement | Proving | Wall time | Proof bytes | Verify | Cost (PROVE) |
-| :-- | --: | --: | --: | --: | --: |
-| GRANDPA, 67 of 100, target | 14 s | 22.7 s | 1,272,601 | 38.66 ms | 0.0064 |
-| GRANDPA, 67 of 100, grandchild | 15 s | 30.1 s | 1,272,601 | 39.35 ms | 0.0072 |
-| GRANDPA, 401 of 600, target | 24 s | 57.4 s | 1,272,601 | 41.07 ms | 0.0380 |
-| GRANDPA, 401 of 600, grandchild | 18 s | 36.0 s | 1,272,601 | 41.39 ms | 0.0428 |
-| GRANDPA, 801 of 1200, target | 23 s | 57.6 s | 1,272,601 | 51.91 ms | 0.0759 |
-| GRANDPA, 801 of 1200, grandchild | 20 s | 45.4 s | 1,272,601 | 61.72 ms | 0.0856 |
-| BABE, 1 header, 139-byte extension | 20 s | 31.7 s | 1,272,601 | 39.97 ms | 0.0014 |
-| BABE, 16 headers, 139-byte extension | 24 s | 35.9 s | 1,272,601 | 39.09 ms | 0.0036 |
-| BABE, 64 headers, 139-byte extension | 20 s | 35.8 s | 1,272,601 | 41.75 ms | 0.0105 |
-| BABE, 1 header, 24,624-byte extension | 16 s | 24.6 s | 1,272,601 | 50.74 ms | 0.0018 |
-| BABE, 16 headers, 24,624-byte extension | 30 s | 44.4 s | 1,272,601 | 53.67 ms | 0.0087 |
+| Statement | Proving | Wall time | Proof bytes | Verify | Gas fee (PROVE) | Total (PROVE) | Total (USD) |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| GRANDPA, 67 of 100, target | 14 s | 22.7 s | 1,272,601 | 38.66 ms | 0.0064 | 0.4618 | 0.046 |
+| GRANDPA, 67 of 100, grandchild | 15 s | 30.1 s | 1,272,601 | 39.35 ms | 0.0072 | 0.4626 | 0.046 |
+| GRANDPA, 401 of 600, target | 24 s | 57.4 s | 1,272,601 | 41.07 ms | 0.0380 | 0.4934 | 0.049 |
+| GRANDPA, 401 of 600, grandchild | 18 s | 36.0 s | 1,272,601 | 41.39 ms | 0.0428 | 0.4982 | 0.050 |
+| GRANDPA, 801 of 1200, target | 23 s | 57.6 s | 1,272,601 | 51.91 ms | 0.0759 | 0.5313 | 0.053 |
+| GRANDPA, 801 of 1200, grandchild | 20 s | 45.4 s | 1,272,601 | 61.72 ms | 0.0856 | 0.5410 | 0.054 |
+| BABE, 1 header, 139-byte extension | 20 s | 31.7 s | 1,272,601 | 39.97 ms | 0.0014 | 0.4568 | 0.046 |
+| BABE, 16 headers, 139-byte extension | 24 s | 35.9 s | 1,272,601 | 39.09 ms | 0.0036 | 0.4590 | 0.046 |
+| BABE, 64 headers, 139-byte extension | 20 s | 35.8 s | 1,272,601 | 41.75 ms | 0.0105 | 0.4659 | 0.047 |
+| BABE, 1 header, 24,624-byte extension | 16 s | 24.6 s | 1,272,601 | 50.74 ms | 0.0018 | 0.4572 | 0.046 |
+| BABE, 16 headers, 24,624-byte extension | 30 s | 44.4 s | 1,272,601 | 53.67 ms | 0.0087 | 0.4641 | 0.046 |
 
 ### Proving on the Succinct Prover Network
 
