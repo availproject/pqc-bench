@@ -3855,6 +3855,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "lean-xmss-sp1-host"
+version = "0.1.0"
+dependencies = [
+ "bincode",
+ "lean-xmss",
+ "lean-xmss-leanvm-host",
+ "lean-xmss-sp1-input",
+ "slh-dsa-sp1-host",
+ "sp1-build",
+ "sp1-sdk",
+]
+
+[[package]]
+name = "lean-xmss-sp1-input"
+version = "0.1.0"
+dependencies = [
+ "lean-xmss",
+ "parity-scale-codec",
+]
+
+[[package]]
 name = "lean_da"
 version = "0.1.0"
 source = "git+https://github.com/leanEthereum/leanVM?rev=7ae421fbc928e4e561daef4afee31d809a3e180d#7ae421fbc928e4e561daef4afee31d809a3e180d"

@@ -1,0 +1,48 @@
+[package]
+name = "lean-xmss-sp1-host"
+description = "SP1 host that executes and proves the leanXMSS GRANDPA justification and BABE header range guests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+cuda = ["sp1-sdk/cuda"]
+# Proofs on the Succinct Prover Network; the requester key is loaded as the SLH-DSA host loads it.
+network = ["sp1-sdk/network", "dep:slh-dsa-sp1-host", "slh-dsa-sp1-host/network"]
+proving = []
+# The statements of the leanVM benchmarks, for the SP1 benchmarks and the prover network example.
+fixtures = ["dep:lean-xmss", "lean-xmss/signing", "dep:lean-xmss-leanvm-host"]
+
+[dependencies]
+bincode = { workspace = true }
+lean-xmss = { workspace = true, optional = true }
+# Avail's primary slot threshold, for the same BABE epoch as the leanVM benchmark.
+lean-xmss-leanvm-host = { workspace = true, optional = true }
+lean-xmss-sp1-input = { workspace = true }
+slh-dsa-sp1-host = { workspace = true, optional = true }
+sp1-sdk = { workspace = true, features = ["blocking"] }
+
+[build-dependencies]
+sp1-build = { workspace = true }
+
+[dev-dependencies]
+lean-xmss = { workspace = true, features = ["signing"] }
+
+[[bench]]
+name = "vectorx_justification_cost"
+harness = false
+required-features = ["fixtures"]
+
+[[bench]]
+name = "babe_header_range_cost"
+harness = false
+required-features = ["fixtures"]
+
+[[example]]
+name = "prove_on_spn"
+required-features = ["network", "fixtures"]
+
+[lints]
+workspace = true

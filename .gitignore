@@ -3,3 +3,6 @@
 # Superpowers workflow artifacts: scratch workspaces and design/plan documents
 /.superpowers/
 /docs/superpowers/
+
+# The SP1 leanXMSS guest is its own workspace, with its own build directory.
+/zkvms/sp1/lean-xmss/guest/target

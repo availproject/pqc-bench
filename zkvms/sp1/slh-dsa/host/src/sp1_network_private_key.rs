@@ -44,7 +44,8 @@ impl NetworkPrivateKey {
         self.requester_address
     }
 
-    pub(crate) fn as_hex(&self) -> &str {
+    #[must_use]
+    pub fn as_hex(&self) -> &str {
         &self.hex_encoded_key
     }
 }

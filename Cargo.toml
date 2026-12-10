@@ -6,6 +6,8 @@ members = [
     "signatures/slh-dsa/core",
     "signatures/slh-dsa/kat",
     "zkvms/leanvm/lean-xmss/host",
+    "zkvms/sp1/lean-xmss/host",
+    "zkvms/sp1/lean-xmss/input",
     "zkvms/sp1/slh-dsa/guest",
     "zkvms/sp1/slh-dsa/host",
 ]
@@ -25,10 +27,14 @@ lto = "fat"
 [workspace.dependencies]
 lean-xmss = { path = "signatures/lean-xmss/core", default-features = false }
 lean-xmss-kat = { path = "signatures/lean-xmss/kat" }
+lean-xmss-leanvm-host = { path = "zkvms/leanvm/lean-xmss/host" }
+lean-xmss-sp1-input = { path = "zkvms/sp1/lean-xmss/input" }
 slh-dsa = { path = "signatures/slh-dsa/core", default-features = false }
 slh-dsa-circuit = { path = "signatures/slh-dsa/circuit" }
 slh-dsa-kat = { path = "signatures/slh-dsa/kat" }
+slh-dsa-sp1-host = { path = "zkvms/sp1/slh-dsa/host" }
 
+bincode = "=1.3.3"
 criterion = "=0.8.2"
 const-hex = { version = "=1.20.0", default-features = false }
 keccak = { version = "=0.2.2", default-features = false }

@@ -1,0 +1,64 @@
+# The SP1 leanXMSS guest is its own workspace, so that it alone patches leanVM's `keccak256` with `keccak256/`,
+# which runs every Keccak permutation in SP1's precompile and builds with the SP1 toolchain. The leanVM host in the
+# root workspace keeps leanVM's crate.
+
+[package]
+name = "lean-xmss-sp1-guest"
+description = "SP1 zkVM guest programs that verify an Avail GRANDPA justification or a BABE header range signed with leanXMSS"
+version = "0.1.0"
+edition = "2024"
+authors = ["Anjan Roy", "Rachit Anand Srivastava"]
+publish = false
+
+[dependencies]
+lean-xmss-sp1-input = { path = "../input" }
+sp1-zkvm = "=6.10.0"
+
+[workspace]
+members = [".", "keccak256"]
+resolver = "3"
+
+[patch."https://github.com/leanEthereum/leanVM"]
+keccak256 = { path = "keccak256" }
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+
+[lints]
+workspace = true
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+as_conversions = "deny"
+clone_on_ref_ptr = "deny"
+dbg_macro = "deny"
+exit = "deny"
+expect_used = "deny"
+get_unwrap = "deny"
+indexing_slicing = "deny"
+let_underscore_must_use = "deny"
+min_ident_chars = "deny"
+mem_forget = "deny"
+panic = "deny"
+partial_pub_fields = "deny"
+rest_pat_in_fully_bound_structs = "deny"
+shadow_unrelated = "deny"
+single_char_lifetime_names = "deny"
+str_to_string = "deny"
+string_slice = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_in_result = "deny"
+unwrap_used = "deny"
+wildcard_enum_match_arm = "deny"
