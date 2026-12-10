@@ -11,6 +11,7 @@ members = [
     "zkvms/zisk/slh-dsa/guest",
     "zkvms/zisk/slh-dsa/host",
 ]
+exclude = ["zkvms/zisk/slh-dsa/keccak"]
 resolver = "3"
 
 [workspace.package]
@@ -30,6 +31,7 @@ lean-xmss-kat = { path = "signatures/lean-xmss/kat" }
 slh-dsa = { path = "signatures/slh-dsa/core", default-features = false }
 slh-dsa-circuit = { path = "signatures/slh-dsa/circuit" }
 slh-dsa-kat = { path = "signatures/slh-dsa/kat" }
+slh-dsa-zisk-keccak = { path = "zkvms/zisk/slh-dsa/keccak" }
 
 criterion = "=0.8.2"
 const-hex = { version = "=1.20.0", default-features = false }

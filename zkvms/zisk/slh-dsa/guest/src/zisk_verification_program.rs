@@ -1,7 +1,7 @@
-use crate::zisk_keccak::ZiskKeccak;
 use core::marker::PhantomData;
 use slh_dsa::ParameterSet;
 use slh_dsa_circuit::{VerificationClaimDigest, VerificationRequest};
+use slh_dsa_zisk_keccak::ZiskKeccak;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ZiskVerificationProgram<Parameters> {

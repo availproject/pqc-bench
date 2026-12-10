@@ -7,12 +7,16 @@ The supported version is ZisK v1.4.0-alpha, with VADCOP final STARK proofs.
 
 | Directory | Crate | Content |
 | --- | --- | --- |
-| `slh-dsa/guest` | `slh-dsa-zisk-guest` | The SLH-DSA verification guest program and the `ZiskKeccak` permutation. |
+| `slh-dsa/guest` | `slh-dsa-zisk-guest` | The SLH-DSA verification guest program. |
+| `slh-dsa/keccak` | `slh-dsa-zisk-keccak` | The `ZiskKeccak` permutation, which the guest uses and exports again. |
 | `slh-dsa/host` | `slh-dsa-zisk-host` | The host that executes and proves the SLH-DSA guest, its tests, and its benchmarks. |
 
 The ZisK guest calls the ZisK Keccak-f precompile for every SHAKE256 permutation.
-ZisK has no safe wrapper for this precompile, so `ZiskKeccak` has the single `unsafe` block of the workspace.
-For this reason, the guest crate has its own lint table, with `unsafe_code = "deny"` in place of `"forbid"`.
+ZisK has no safe wrapper for this precompile, so `ZiskKeccak` has the single `unsafe` block of the repository.
+The workspace forbids `unsafe_code`, and `rust-standards-check` forbids it in every workspace member.
+For this reason, `slh-dsa-zisk-keccak` is not a workspace member.
+The root `Cargo.toml` excludes it, and its own lint table allows `unsafe_code`.
+The guest crate is a workspace member, and it uses the workspace lints.
 
 ## Prerequisites
 

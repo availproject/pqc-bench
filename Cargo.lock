@@ -7544,6 +7544,7 @@ version = "0.1.0"
 dependencies = [
  "slh-dsa",
  "slh-dsa-circuit",
+ "slh-dsa-zisk-keccak",
  "ziskos",
 ]
 
@@ -7557,6 +7558,14 @@ dependencies = [
  "slh-dsa-kat",
  "zisk-build",
  "zisk-sdk",
+]
+
+[[package]]
+name = "slh-dsa-zisk-keccak"
+version = "0.1.0"
+dependencies = [
+ "slh-dsa",
+ "ziskos",
 ]
 
 [[package]]
