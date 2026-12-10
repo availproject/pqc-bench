@@ -1,0 +1,18 @@
+[package]
+name = "slh-dsa-zisk-keccak"
+description = "SLH-DSA Keccak permutation that calls the ZisK Keccak-f precompile"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+authors = ["Anjan Roy", "Rachit Anand Srivastava"]
+publish = false
+
+[dependencies]
+slh-dsa = { path = "../../../../signatures/slh-dsa/core", default-features = false }
+ziskos = "=1.4.0-alpha"
+
+# This crate is not a workspace member, because `rust-standards-check` forbids `unsafe_code` in every member.
+# ZisK exposes its Keccak-f precompile only as an `unsafe extern "C"` function, so `ZiskKeccak` must call it in an `unsafe` block.
+[lints.rust]
+unsafe_code = "allow"
+unreachable_pub = "deny"

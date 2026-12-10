@@ -1,0 +1,189 @@
+# ZisK
+
+## Overview
+
+This directory has the ZisK guest programs and hosts.
+The supported version is ZisK v1.4.0-alpha, with VADCOP final STARK proofs.
+
+| Directory | Crate | Content |
+| --- | --- | --- |
+| `slh-dsa/guest` | `slh-dsa-zisk-guest` | The SLH-DSA verification guest program. |
+| `slh-dsa/keccak` | `slh-dsa-zisk-keccak` | The `ZiskKeccak` permutation, which the guest uses and exports again. |
+| `slh-dsa/host` | `slh-dsa-zisk-host` | The host that executes and proves the SLH-DSA guest, its tests, and its benchmarks. |
+
+The ZisK guest calls the ZisK Keccak-f precompile for every SHAKE256 permutation.
+ZisK has no safe wrapper for this precompile, so `ZiskKeccak` has the single `unsafe` block of the repository.
+The workspace forbids `unsafe_code`, and `rust-standards-check` forbids it in every workspace member.
+For this reason, `slh-dsa-zisk-keccak` is not a workspace member.
+The root `Cargo.toml` excludes it, and its own lint table allows `unsafe_code`.
+The guest crate is a workspace member, and it uses the workspace lints.
+
+## Prerequisites
+
+You need these tools, in addition to the tools in the root `README.md`:
+
+1. Linux on x86_64, with Ubuntu 22.04 or newer.
+2. The system packages that `.github/scripts/setup-zisk.sh` installs.
+3. The ZisK toolchain v1.4.0-alpha.
+   The ZisK host compiles the guest program with it.
+
+Install the ZisK toolchain v1.4.0-alpha, without a proving key, with this command:
+
+```bash
+curl -sSfL https://raw.githubusercontent.com/0xPolygonHermez/zisk/v1.4.0-alpha/ziskup/install.sh \
+  | bash -s -- --version 1.4.0-alpha --nokey --cpu
+```
+
+The `Makefile` adds `$HOME/.zisk/bin` to `PATH`.
+
+The tests and the execution benchmark need no proving key.
+The proving benchmarks need the proving key.
+To install it, run the install command again without `--nokey`.
+
+> [!NOTE]
+> The ZisK v1.4.0-alpha binaries need the `libsodium.so.23` library to run.
+> Ubuntu 26.10 has only the `libsodium.so.26` library.
+> The binaries use only `crypto_generichash`, `randombytes_buf`, `randombytes_buf_deterministic`, `sodium_init`, and `sodium_memzero`, and `libsodium.so.26` exports all of them.
+> On such a system, install `patchelf`, then run `patchelf --replace-needed libsodium.so.23 libsodium.so.26` on each binary in `$HOME/.zisk/bin` that needs `libsodium.so.23`.
+> Then run `cargo-zisk toolchain install`, because the install command stops when the binaries cannot load.
+
+## Tests
+
+Run only the ZisK execution tests with this command:
+
+```bash
+make test-zisk
+```
+
+The ZisK execution tests only execute the guest program in the ZisK emulator.
+They do not make proofs.
+For each pure SLH-DSA vector, the test checks the verdict.
+It also checks that the committed digest is equal to the digest that the host computes natively.
+
+Use these recipes for the other ZisK checks:
+
+| Recipe | Action |
+| --- | --- |
+| `make check-zisk` | Type-check the ZisK guest and host crates. |
+| `make clippy-zisk` | Run clippy on the ZisK guest and host crates. |
+| `make check-zisk-gpu` | Type-check the ZisK host with GPU proving. |
+| `make guest-zisk` | Compile the ZisK guest programs with the ZisK toolchain. |
+
+The host compiles the whole guest each time that it builds, which takes about 2 minutes.
+
+## SLH-DSA
+
+### Public values
+
+ZisK has at most 256 bytes of public values.
+The public key, the context string, and the message are up to 8,287 bytes for the known answer vectors.
+So the ZisK guest commits a `VerificationClaimDigest` of 33 bytes:
+
+1. One verdict byte: 1 for accepted, 0 for rejected.
+2. The SHAKE256 digest, 32 bytes, of the bytes that follow the verdict in `VerificationClaim::to_public_values`.
+
+These bytes are the public key, the length of the context string, the context string, and the message.
+The verifier computes the digest of the inputs that it expects, and compares it with the committed digest.
+
+ZisK fills the rest of the public values with zero bytes.
+If the guest refuses its input, it commits nothing.
+Then the public values decode as a rejected verdict with an all-zero digest, which does not match the digest of the expected inputs.
+
+### Execution cost
+
+Run this command to measure the ZisK execution cost of verify for the pure SLH-DSA vectors that must verify:
+
+```bash
+make bench-zisk-slh-dsa-execution
+```
+
+This benchmark only executes the guest, so you can run it on any machine.
+It prints the step count.
+
+| Metric | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Steps | 226397 | 229143 | 229143 |
+
+ZisK counts steps after it transpiles the RISC-V program into its own instruction set.
+
+The host does not report the ZisK cost, because the cost needs the proving key.
+ZisK has no syscall count.
+
+### Proving time
+
+Run one of these commands on a proving machine to measure the time to make a VADCOP final STARK proof:
+
+```bash
+make bench-zisk-slh-dsa-prove-cpu
+make bench-zisk-slh-dsa-prove-gpu
+```
+
+Both benchmarks need the proving key.
+The GPU benchmark needs an NVIDIA GPU and a GPU build of ZisK, so install the toolchain without `--cpu`.
+
+Do not run the CPU benchmark on a machine with little memory.
+CPU proving needs about 43 GB of memory.
+
+These benchmarks have not run yet, so this README has no proving time.
+
+The proof is a VADCOP final STARK, which is hash-based.
+The host does not wrap it into a SNARK.
+
+### Usage
+
+Use the `slh-dsa`, `slh-dsa-circuit`, and `slh-dsa-zisk-guest` crates to verify a signature inside your own ZisK guest program.
+
+Add these dependencies to the `Cargo.toml` file of your ZisK guest program:
+
+```toml
+[dependencies]
+slh-dsa = { git = "https://github.com/availproject/pqc-bench.git", default-features = false }
+slh-dsa-circuit = { git = "https://github.com/availproject/pqc-bench.git" }
+slh-dsa-zisk-guest = { git = "https://github.com/availproject/pqc-bench.git" }
+ziskos = "=1.4.0-alpha"
+```
+
+`ZiskKeccak` runs each SHAKE256 permutation in the ZisK Keccak-f precompile.
+This costs much less to prove than Keccak implemented with RISC-V instructions.
+
+```rust
+#![no_main]
+
+use slh_dsa::Shake128s;
+use slh_dsa_circuit::{VerificationClaimDigest, VerificationRequest};
+use slh_dsa_zisk_guest::ZiskKeccak;
+
+ziskos::entrypoint!(main);
+
+fn main() {
+    let public_key = ziskos::io::read_slice().to_vec();
+    let message = ziskos::io::read_slice().to_vec();
+    let context = ziskos::io::read_slice().to_vec();
+    let signature = ziskos::io::read_slice().to_vec();
+    let Ok(request) = VerificationRequest::new(public_key, message, context, signature) else {
+        return;
+    };
+    let claim = request.evaluate::<Shake128s, ZiskKeccak>(ZiskKeccak);
+    ziskos::io::commit_slice(&VerificationClaimDigest::new(&claim, ZiskKeccak).to_public_values());
+}
+```
+
+`ZiskVerificationProgram` in `slh-dsa-zisk-guest` has the same body.
+
+`VerificationRequest::new` returns an error when the context string is longer than 255 bytes.
+`signatures/slh-dsa/README.md` describes the verdict for a public key or a signature with a wrong length.
+
+On the host, write the four byte vectors in the same order as the guest reads them:
+
+```rust
+use zisk_sdk::ZiskStdin;
+
+let stdin = ZiskStdin::new();
+stdin.write_slice(&public_key);
+stdin.write_slice(&message);
+stdin.write_slice(&context);
+stdin.write_slice(&signature);
+```
+
+To check a result, decode the public values with `VerificationClaimDigest::from_public_values`.
+Then compare the digest with `VerificationClaimDigest::new` of the claim that you expect.

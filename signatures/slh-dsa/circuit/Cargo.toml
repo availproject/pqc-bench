@@ -14,6 +14,7 @@ slh-dsa = { workspace = true }
 const-hex = { workspace = true, features = ["alloc"] }
 slh-dsa = { workspace = true, features = ["native-keccak"] }
 slh-dsa-kat = { workspace = true }
+sha3 = { workspace = true }
 
 [lints]
 workspace = true

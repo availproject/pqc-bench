@@ -4,7 +4,7 @@
 - **Command:** `make bench-sp1-slh-dsa-execution; make bench-sp1-slh-dsa-prove-cpu`
 - **Source:** recorded in [zkvms/sp1/README.md](../zkvms/sp1/README.md#slh-dsa); the network proof on 2026-12-08.
 
-### Execution cost
+## Execution cost
 
 The SP1 execution cost of verify for the pure SLH-DSA vectors that must verify:
 
@@ -18,7 +18,7 @@ make bench-sp1-slh-dsa-execution
 | Syscalls | 2,165 | 2,207 | 2,207 |
 | Prover gas | 4,124,810 | 4,165,390 | 4,165,390 |
 
-### Proving time
+## Proving time
 
 One compressed STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM:
 
@@ -30,7 +30,7 @@ make bench-sp1-slh-dsa-prove-cpu
 | --- | ---: |
 | Compressed STARK | 94.8 s (94.1 s to 95.5 s) |
 
-### On the Succinct Prover Network
+## On the Succinct Prover Network
 
 One verification of [ACVP case 337](../signatures/slh-dsa/kats/slh-dsa-shake-128s-sigver.kat#L1), proved on the Succinct Prover Network: [request](https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278).
 

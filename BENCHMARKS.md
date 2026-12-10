@@ -5,6 +5,7 @@ Each benchmark's results live in the README of what it measures, and the raw res
 | Benchmark | Command | Results | Raw results |
 | --- | --- | --- | --- |
 | SLH-DSA-SHAKE-128s verification on SP1 | `make bench-sp1-slh-dsa-execution`, `make bench-sp1-slh-dsa-prove-cpu` | [zkvms/sp1/README.md](zkvms/sp1/README.md#slh-dsa) | [bench/sp1-slh-dsa.md](bench/sp1-slh-dsa.md) |
+| SLH-DSA-SHAKE-128s verification on ZisK | `make bench-zisk-slh-dsa-execution` | [zkvms/zisk/README.md](zkvms/zisk/README.md#slh-dsa) | [bench/zisk-slh-dsa.md](bench/zisk-slh-dsa.md) |
 | SLH-DSA on the Succinct Prover Network | `make example-sp1-slh-dsa-prove-on-spn` | [zkvms/sp1/README.md](zkvms/sp1/README.md#proving-on-the-succinct-prover-network) | [bench/sp1-slh-dsa.md](bench/sp1-slh-dsa.md) |
 | leanXMSS native sign, verify, and key generation | `make bench-lean-xmss-native` | [signatures/lean-xmss/README.md](signatures/lean-xmss/README.md#native-cost) | [bench/lean-xmss-native.md](bench/lean-xmss-native.md) |
 | leanXMSS aggregation in leanVM | `make bench-leanvm-lean-xmss-aggregation` | [signatures/lean-xmss/README.md](signatures/lean-xmss/README.md#aggregation-cost-in-leanvm) | [bench/leanvm-lean-xmss-aggregation.md](bench/leanvm-lean-xmss-aggregation.md) |

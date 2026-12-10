@@ -27,17 +27,18 @@ pub enum PublicValuesDecodingError {
     TruncatedPublicKey { actual_byte_length: usize },
     MissingContextLength,
     TruncatedContext { declared_byte_length: u8, actual_byte_length: usize },
+    TruncatedInputsDigest { actual_byte_length: usize },
 }
 
 impl Verdict {
-    fn to_byte(self) -> u8 {
+    pub(crate) fn to_byte(self) -> u8 {
         match self {
             Self::Accepted => ACCEPTED_VERDICT_BYTE,
             Self::Rejected => REJECTED_VERDICT_BYTE,
         }
     }
 
-    fn from_byte(verdict_byte: u8) -> Result<Self, PublicValuesDecodingError> {
+    pub(crate) fn from_byte(verdict_byte: u8) -> Result<Self, PublicValuesDecodingError> {
         match verdict_byte {
             ACCEPTED_VERDICT_BYTE => Ok(Self::Accepted),
             REJECTED_VERDICT_BYTE => Ok(Self::Rejected),
@@ -122,6 +123,10 @@ impl fmt::Display for PublicValuesDecodingError {
             } => write!(
                 formatter,
                 "public values declare a context of {declared_byte_length} bytes but have only {actual_byte_length} bytes after the context length"
+            ),
+            Self::TruncatedInputsDigest { actual_byte_length } => write!(
+                formatter,
+                "public values have only {actual_byte_length} bytes after the verdict, which is too few for an inputs digest"
             ),
         }
     }

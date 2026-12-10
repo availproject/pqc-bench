@@ -6,3 +6,6 @@
 
 # The SP1 leanXMSS guest is its own workspace, with its own build directory.
 /zkvms/sp1/lean-xmss/guest/target
+
+# cargo-zisk builds each ZisK guest in its own target directory
+/zkvms/zisk/*/guest/target
