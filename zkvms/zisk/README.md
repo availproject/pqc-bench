@@ -72,7 +72,7 @@ The host compiles the whole guest each time that it builds, which takes about 2 
 ### Public values
 
 ZisK has at most 256 bytes of public values.
-The SP1 guest commits the public key, the context string, and the message, which is up to 8,287 bytes for the known answer vectors.
+The public key, the context string, and the message are up to 8,287 bytes for the known answer vectors.
 So the ZisK guest commits a `VerificationClaimDigest` of 33 bytes:
 
 1. One verdict byte: 1 for accepted, 0 for rejected.
@@ -101,10 +101,8 @@ It prints the step count.
 | Steps | 226397 | 229143 | 229143 |
 
 ZisK counts steps after it transpiles the RISC-V program into its own instruction set.
-So a ZisK step and an SP1 instruction are not the same unit, and you cannot compare the two counts directly.
-SP1 v6.10.0 gives a median of 1358839 instructions for the same vectors.
 
-The host does not report the ZisK cost, which is the counterpart of the SP1 prover gas, because the cost needs the proving key.
+The host does not report the ZisK cost, because the cost needs the proving key.
 ZisK has no syscall count.
 
 ### Proving time
@@ -124,7 +122,7 @@ CPU proving needs about 43 GB of memory.
 
 These benchmarks have not run yet, so this README has no proving time.
 
-The proof is a VADCOP final STARK, which is hash-based like the compressed STARK of SP1.
+The proof is a VADCOP final STARK, which is hash-based.
 The host does not wrap it into a SNARK.
 
 ### Usage
