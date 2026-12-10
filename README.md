@@ -17,6 +17,8 @@ Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a 
 - **Xeon Gold 5418Y:** Intel Xeon Gold 5418Y, 58.6 GB RAM; SP1 compressed STARK on the CPU.
 - **i7-1260P:** Intel Core i7-1260P, 15.3 GiB RAM; ZisK emulator only, with no proof.
 - The SLH-DSA cycles are the median over the vectors that must verify. Its prover gas and Succinct Prover Network cost are in the [SP1 README](zkvms/sp1/README.md).
+- On the Succinct Prover Network, a proof of one SLH-DSA verification costs 0.4569 PROVE, and the base fee is almost all of it.
+  In a proof of 100 verifications, one verification costs 0.0065 PROVE.
 - The ZisK cycles are ZisK steps, which ZisK counts after it transpiles RISC-V into its own instruction set, and not SP1 instructions.
 
 Each row links to the README with the full results and the command that reproduces them.
