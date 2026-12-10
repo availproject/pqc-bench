@@ -21,7 +21,7 @@ The tests check these vectors natively, and they check the pure SLH-DSA vectors 
 | Directory | Crate | Content |
 | --- | --- | --- |
 | `core` | `slh-dsa` | The `no_std` verify functions, generic over the parameter set and the Keccak permutation. |
-| `circuit` | `slh-dsa-circuit` | The zkVM-agnostic guest logic: the verification request, the verdict, and the public values. |
+| `circuit` | `slh-dsa-circuit` | The zkVM-agnostic guest logic: the verification request, the verdict, the public values, and their SHAKE256 digest. |
 | `kat` | `slh-dsa-kat` | The parser for the known answer test vectors. |
 | `kats` | | The known answer test vectors and their source. |
 
@@ -39,18 +39,26 @@ The guest commits these public values:
 4. The context string.
 5. The message.
 
+Some zkVMs cannot hold these public values.
+For example, ZisK has at most 256 bytes of public values.
+A guest for such a zkVM commits a `VerificationClaimDigest` of 33 bytes: the verdict byte, then the SHAKE256 digest of items 2 to 5.
+The verifier computes the digest of the inputs that it expects, and compares it with the committed digest.
+`zkvms/zisk/README.md` describes the ZisK public values.
+
 A signature or public key with a wrong length gives a rejected verdict.
 FIPS 205 permits a context string of at most 255 bytes.
 `VerificationRequest::new` returns an error for a longer context string, so the host refuses it before the guest starts.
 If the guest input has a longer context string, the guest commits no public values, and the decoding of the public values fails.
+A ZisK guest also commits nothing, but ZisK pads its public values with zero bytes.
+These bytes decode as a rejected verdict with an all-zero digest, which does not match the digest of the expected inputs.
 
 ## Usage
 
 Use the `slh-dsa` crate with `default-features = false` in a zkVM guest program.
 
 The last argument of `verify` is the Keccak permutation for SHAKE256.
-In a guest, use the permutation that calls the Keccak precompile of the zkVM, such as `Sp1Keccak` for SP1.
-`zkvms/sp1/README.md` shows a full SP1 guest program.
+In a guest, use the permutation that calls the Keccak precompile of the zkVM, such as `Sp1Keccak` for SP1 or `ZiskKeccak` for ZisK.
+`zkvms/sp1/README.md` and `zkvms/zisk/README.md` show full guest programs.
 
 `from_bytes` returns an error when the public key or the signature has a wrong length.
 `Context::new` returns an error when the context string is longer than 255 bytes.
