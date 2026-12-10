@@ -41,5 +41,5 @@ bench-sp1-slh-dsa-prove-cuda: ## Benchmark SP1 compressed proving time of SLH-DS
 	cargo bench -p slh-dsa-sp1-host --bench proving_time --features proving,cuda
 
 .PHONY: example-sp1-slh-dsa-prove-on-spn
-example-sp1-slh-dsa-prove-on-spn: ## Prove one SLH-DSA verify on the Succinct Prover Network and print the explorer link (needs NETWORK_PRIVATE_KEY)
+example-sp1-slh-dsa-prove-on-spn: ## Prove 100 SLH-DSA verifies in one proof on the Succinct Prover Network and print the explorer link (needs NETWORK_PRIVATE_KEY)
 	cargo run -p slh-dsa-sp1-host --release --features network --example prove_on_spn
