@@ -83,6 +83,16 @@ impl AvailHeader {
     }
 
     #[must_use]
+    pub fn state_root(&self) -> [u8; 32] {
+        self.state_root
+    }
+
+    #[must_use]
+    pub fn extrinsics_root(&self) -> [u8; 32] {
+        self.extrinsics_root
+    }
+
+    #[must_use]
     pub fn digest(&self) -> &[DigestItem] {
         &self.digest
     }

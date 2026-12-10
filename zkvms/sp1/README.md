@@ -9,6 +9,10 @@ The supported version is SP1 v6.10.0, with compressed STARK proofs.
 | --- | --- | --- |
 | `slh-dsa/guest` | `slh-dsa-sp1-guest` | The SLH-DSA verification guest program and the `Sp1Keccak` permutation. |
 | `slh-dsa/host` | `slh-dsa-sp1-host` | The host that executes and proves the SLH-DSA guest, its tests, and its benchmarks. |
+| `lean-xmss/guest` | `lean-xmss-sp1-guest` | The leanXMSS GRANDPA justification and BABE header range guest programs, in their own workspace. |
+| `lean-xmss/guest/keccak256` | `keccak256` | leanVM's Keccak-256 interface over the SP1 Keccak permutation precompile, which the guest workspace patches in. |
+| `lean-xmss/input` | `lean-xmss-sp1-input` | The guests' inputs, as the host writes them and the guest reads them. |
+| `lean-xmss/host` | `lean-xmss-sp1-host` | The host that executes and proves the leanXMSS guests, its tests, and its benchmarks. |
 
 The SP1 guest calls the SP1 Keccak permutation precompile for every SHAKE256 permutation.
 The hash nodes and the hash addresses stay in Keccak lane format, so the guest does not convert bytes for each hash.
@@ -54,6 +58,105 @@ Use these recipes for the other SP1 checks:
 | `make check-sp1-cuda` | Type-check the SP1 host with the CUDA proving backend. |
 | `make check-sp1-network` | Type-check the SP1 host with the prover network backend. |
 | `make guest-sp1` | Compile the SP1 guest programs with the SP1 toolchain. |
+
+## leanXMSS: GRANDPA justifications and BABE header ranges
+
+The SP1 counterparts of the leanVM programs in [`zkvms/leanvm`](../leanvm/README.md), over the same statements:
+
+- `vectorx_justification` checks an Avail GRANDPA justification against its authority set with
+  `GrandpaJustification::verify`: more than two thirds of the authorities, signers in increasing order, and a valid
+  leanXMSS signature on each precommit, for the target or a descendant linked by ancestry headers.
+- `babe_header_range` checks a range of Avail headers against their BABE epoch with `BabeHeaderRange::verify`: each
+  header's parent, number, slot, VRF proof and claim, and its leanXMSS seal.
+
+Each guest commits the statement digest of its input, the same digest the leanVM proof attests
+(`GrandpaJustification::statement_digest`, `BabeHeaderRange::statement_digest`), and commits nothing for an input
+that does not verify.
+
+### Keccak
+
+leanXMSS, the header hash and the GRANDPA message all hash with Keccak-256 from leanVM's `keccak256` crate.
+That crate needs a newer Rust than the SP1 toolchain, and inside SP1 it would permute with RISC-V instructions.
+The guest is therefore its own workspace, which patches leanVM's crate with `lean-xmss/guest/keccak256`: the same
+interface and digests, with every Keccak-f[1600] permutation in the SP1 Keccak precompile, as leanVM proves each one
+in its Keccak table.
+The execution tests check that the guest commits the digest the host computes with leanVM's crate.
+
+### Tests
+
+`make test-sp1` executes both guests on small inputs, without proving: a justification for the target and for a
+grandchild, one with a vote signed by the wrong key, a valid BABE range and one off its parent.
+
+### Cost
+
+These recipes execute the statements of the leanVM benchmarks and print SP1 instructions (the counterpart of leanVM
+cycles), syscalls and prover gas:
+
+```bash
+make bench-sp1-lean-xmss-vectorx   # 100, 600 and 1200 authorities; votes for the target or its grandchild
+make bench-sp1-lean-xmss-babe      # 1200 authorities; 1, 16 and 64 headers; small and 24 KiB extensions
+```
+
+The `-prove-cpu` and `-prove-cuda` variants also make one compressed STARK proof of each statement, and add its
+size, proving time and verification time.
+Run them on a proving machine: the larger statements need far more memory than the SLH-DSA one.
+
+### Execution cost
+
+Apple M1 Max; SP1 instructions are RISC-V instructions, each Keccak permutation a syscall to the precompile.
+Raw output in [bench/sp1-lean-xmss-vectorx.md](../../bench/sp1-lean-xmss-vectorx.md) and
+[bench/sp1-lean-xmss-babe.md](../../bench/sp1-lean-xmss-babe.md).
+
+| Statement | Instructions | Syscalls | Prover gas |
+| :-- | --: | --: | --: |
+| GRANDPA, 67 of 100, target | 7,787,919 | 6,792 | 15,999,732 |
+| GRANDPA, 67 of 100, grandchild | 8,380,959 | 7,864 | 18,030,463 |
+| GRANDPA, 401 of 600, target | 46,402,565 | 40,644 | 94,992,982 |
+| GRANDPA, 401 of 600, grandchild | 49,933,636 | 47,060 | 107,103,477 |
+| GRANDPA, 801 of 1200, target | 92,689,332 | 81,185 | 189,732,734 |
+| GRANDPA, 801 of 1200, grandchild | 99,740,442 | 94,001 | 213,916,292 |
+| BABE, 1 header, 139-byte extension | 2,207,220 | 752 | 3,524,853 |
+| BABE, 16 headers, 139-byte extension | 4,665,059 | 3,212 | 8,927,481 |
+| BABE, 64 headers, 139-byte extension | 12,527,491 | 11,084 | 26,293,434 |
+| BABE, 1 header, 24,624-byte extension | 2,524,451 | 1,292 | 4,612,009 |
+| BABE, 16 headers, 24,624-byte extension | 8,259,734 | 9,152 | 21,771,257 |
+
+### Results on the Succinct Prover Network
+
+Mainnet auction, 2026-12-10. Proving is the network's created-to-fulfilled time (whole seconds); wall time adds the
+upload, the auction, polling and the download, as the example measured it. Verification ran on the M1 Max. Cost is
+the network's base fee, 0.455373 PROVE a request, plus gas used times the gas price, 0.4 gwei of PROVE a gas unit;
+USD is at 0.10 USD a PROVE. The base fee is the one the SLH-DSA request of 2026-12-08 paid, and is 86 % to 99.7 % of
+each request's cost, so a request costs about the same whatever it proves. Request links are in the raw results.
+
+| Statement | Proving | Wall time | Proof bytes | Verify | Gas fee (PROVE) | Total (PROVE) | Total (USD) |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| GRANDPA, 67 of 100, target | 14 s | 22.7 s | 1,272,601 | 38.66 ms | 0.0064 | 0.4618 | 0.046 |
+| GRANDPA, 67 of 100, grandchild | 15 s | 30.1 s | 1,272,601 | 39.35 ms | 0.0072 | 0.4626 | 0.046 |
+| GRANDPA, 401 of 600, target | 24 s | 57.4 s | 1,272,601 | 41.07 ms | 0.0380 | 0.4934 | 0.049 |
+| GRANDPA, 401 of 600, grandchild | 18 s | 36.0 s | 1,272,601 | 41.39 ms | 0.0428 | 0.4982 | 0.050 |
+| GRANDPA, 801 of 1200, target | 23 s | 57.6 s | 1,272,601 | 51.91 ms | 0.0759 | 0.5313 | 0.053 |
+| GRANDPA, 801 of 1200, grandchild | 20 s | 45.4 s | 1,272,601 | 61.72 ms | 0.0856 | 0.5410 | 0.054 |
+| BABE, 1 header, 139-byte extension | 20 s | 31.7 s | 1,272,601 | 39.97 ms | 0.0014 | 0.4568 | 0.046 |
+| BABE, 16 headers, 139-byte extension | 24 s | 35.9 s | 1,272,601 | 39.09 ms | 0.0036 | 0.4590 | 0.046 |
+| BABE, 64 headers, 139-byte extension | 20 s | 35.8 s | 1,272,601 | 41.75 ms | 0.0105 | 0.4659 | 0.047 |
+| BABE, 1 header, 24,624-byte extension | 16 s | 24.6 s | 1,272,601 | 50.74 ms | 0.0018 | 0.4572 | 0.046 |
+| BABE, 16 headers, 24,624-byte extension | 30 s | 44.4 s | 1,272,601 | 53.67 ms | 0.0087 | 0.4641 | 0.046 |
+
+### Proving on the Succinct Prover Network
+
+The example `prove_on_spn` proves one of these statements on the mainnet auction network, checks the proof, and
+prints its explorer link, the time to fulfillment and the proof's size.
+It executes the statement locally first and prints its prover gas, which the network prices the request by.
+Export the requester key for the shell session only (`read -s` keeps it off the screen and out of the history), then
+run, for example:
+
+```bash
+read -rs NETWORK_PRIVATE_KEY && export NETWORK_PRIVATE_KEY
+make example-sp1-lean-xmss-prove-on-spn ARGS="vectorx 1200 target"   # or grandchild; 100 or 600 authorities
+make example-sp1-lean-xmss-prove-on-spn ARGS="babe 64 1"              # headers, then extension rows: 1 or 256
+unset NETWORK_PRIVATE_KEY
+```
 
 ## SLH-DSA
 

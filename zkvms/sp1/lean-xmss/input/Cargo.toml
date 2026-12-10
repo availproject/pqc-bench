@@ -1,0 +1,18 @@
+[package]
+name = "lean-xmss-sp1-input"
+description = "The SP1 leanXMSS guests' inputs: a GRANDPA justification or a BABE header range, as the host writes them and the guest reads them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+lean-xmss = { workspace = true }
+parity-scale-codec = { workspace = true }
+
+[dev-dependencies]
+lean-xmss = { workspace = true, features = ["signing"] }
+
+[lints]
+workspace = true
