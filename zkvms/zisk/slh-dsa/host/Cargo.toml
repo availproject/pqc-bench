@@ -20,8 +20,18 @@ zisk-sdk = { workspace = true }
 zisk-build = { workspace = true }
 
 [dev-dependencies]
+criterion = { workspace = true }
 slh-dsa = { workspace = true, features = ["native-keccak"] }
 slh-dsa-kat = { workspace = true }
+
+[[bench]]
+name = "execution_cost"
+harness = false
+
+[[bench]]
+name = "proving_time"
+harness = false
+required-features = ["proving"]
 
 [lints]
 workspace = true

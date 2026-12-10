@@ -7551,6 +7551,7 @@ dependencies = [
 name = "slh-dsa-zisk-host"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "slh-dsa",
  "slh-dsa-circuit",
  "slh-dsa-kat",

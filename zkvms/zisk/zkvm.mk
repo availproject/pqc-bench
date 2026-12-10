@@ -19,3 +19,19 @@ clippy-zisk: ## Run strict clippy on the ZisK guest and host crates
 .PHONY: test-zisk
 test-zisk: ## Execute every known answer vector inside the ZisK guests (no proving, no proving key)
 	cargo test $(ZISK_PACKAGES) --release
+
+.PHONY: check-zisk-gpu
+check-zisk-gpu: ## Type-check the ZisK hosts with GPU proving
+	cargo check -p slh-dsa-zisk-host --all-targets --features proving,gpu
+
+.PHONY: bench-zisk-slh-dsa-execution
+bench-zisk-slh-dsa-execution: ## Report ZisK step count of SLH-DSA verify (no proving, no proving key)
+	cargo bench -p slh-dsa-zisk-host --bench execution_cost
+
+.PHONY: bench-zisk-slh-dsa-prove-cpu
+bench-zisk-slh-dsa-prove-cpu: ## Benchmark ZisK STARK proving time of SLH-DSA verify on CPU (needs the proving key; run on a proving machine)
+	cargo bench -p slh-dsa-zisk-host --bench proving_time --features proving
+
+.PHONY: bench-zisk-slh-dsa-prove-gpu
+bench-zisk-slh-dsa-prove-gpu: ## Benchmark ZisK STARK proving time of SLH-DSA verify on a CUDA GPU (needs the proving key and a GPU build of ZisK)
+	cargo bench -p slh-dsa-zisk-host --bench proving_time --features proving,gpu
