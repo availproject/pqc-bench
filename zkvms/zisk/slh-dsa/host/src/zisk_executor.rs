@@ -6,14 +6,12 @@ use core::marker::PhantomData;
 use slh_dsa_circuit::{CLAIM_DIGEST_PUBLIC_VALUES_BYTE_LENGTH, VerificationClaimDigest, VerificationRequest};
 use zisk_sdk::{EmbeddedExecuteOnlyClient, ProverClient};
 
-// Executes the guest in the ZisK emulator, which needs no proving key.
 pub struct ZiskExecutor<Parameters> {
     client: EmbeddedExecuteOnlyClient,
     parameters: PhantomData<Parameters>,
 }
 
 impl<Parameters: ZiskGuestInstance> ZiskExecutor<Parameters> {
-    // ZisK allows one embedded client in a process, so make one `ZiskExecutor` or one `ZiskProver` a process.
     pub fn new() -> Result<Self, ZiskHostError> {
         let client = ProverClient::embedded()
             .execute_only()

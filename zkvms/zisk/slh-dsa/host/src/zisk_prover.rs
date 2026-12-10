@@ -10,13 +10,11 @@ pub struct ZiskProver<Parameters> {
     parameters: PhantomData<Parameters>,
 }
 
-// A VADCOP final STARK proof, which is hash-based like SP1's compressed proof; it is not wrapped into a SNARK.
 pub struct ZiskProof {
     result: ProveResult,
 }
 
 impl<Parameters: ZiskGuestInstance> ZiskProver<Parameters> {
-    // ZisK allows one embedded client in a process, so make one `ZiskExecutor` or one `ZiskProver` a process.
     pub fn new() -> Result<Self, ZiskHostError> {
         let builder = ProverClient::embedded();
         #[cfg(feature = "gpu")]
