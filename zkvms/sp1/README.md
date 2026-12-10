@@ -7,7 +7,7 @@ The supported version is SP1 v6.10.0, with compressed STARK proofs.
 
 | Directory | Crate | Content |
 | --- | --- | --- |
-| `slh-dsa/guest` | `slh-dsa-sp1-guest` | The SLH-DSA verification guest program and the `Sp1Keccak` permutation. |
+| `slh-dsa/guest` | `slh-dsa-sp1-guest` | The SLH-DSA verification guest program, the batch verification guest program, and the `Sp1Keccak` permutation. |
 | `slh-dsa/host` | `slh-dsa-sp1-host` | The host that executes and proves the SLH-DSA guest, its tests, and its benchmarks. |
 
 The SP1 guest calls the SP1 Keccak permutation precompile for every SHAKE256 permutation.
@@ -96,7 +96,16 @@ sp1/prove_compressed/shake_128s_simple
 ### Proving on the Succinct Prover Network
 
 The example `prove_on_spn` sends one compressed proof request to the Succinct Prover Network (SPN).
-It uses the mainnet auction network, and it proves the verification of the first pure SLH-DSA vector that must verify.
+It uses the mainnet auction network.
+
+The base fee of a request is a fixed cost, and it is almost all of the cost of a proof of one verification.
+Thus the proof shows 100 verifications in one execution of the batch guest program `slh_dsa_shake_128s_batch`.
+The example uses the pure SLH-DSA vectors that must verify, in order.
+After the last vector, it starts again from the first vector.
+The batch guest program commits a verdict and a SHAKE256 digest of the public key, the context string, and the message for each signature.
+
+Before the example sends the request, it executes the batch guest program locally.
+It prints the instruction count and the prover gas, in total and for each signature.
 
 Before you run the example, deposit enough PROVE in the requester account on the network.
 Load the private key as an environment variable.
@@ -115,6 +124,23 @@ Run the example with these commands:
 source ~/.config/succinct/network.env
 make example-sp1-slh-dsa-prove-on-spn
 ```
+
+These are the results of two proofs on the network, from the `GetProofRequestDetails` call of the network RPC:
+
+| Proof | Request | Cycles | Prover gas | Proof time | Cost | Cost for each signature |
+| :-- | :-- | --: | --: | --: | --: | --: |
+| One verification | [request](https://explorer.succinct.xyz/request/0x010c3f792dd61d5e8e2802a7f0e6749d123391fd2f85c89efe180308e27b2278) | 1,348,568 | 4,165,390 PGU | 13 s | 0.4569 PROVE | 0.4569 PROVE |
+| 100 verifications | [request](https://explorer.succinct.xyz/request/0xd063d0fffda99779f5c18d8839ab44c48b385c95582b3494e45779b0cd175a61) | 97,996,374 | 381,569,661 PGU | 23 s | 0.6472 PROVE | 0.0065 PROVE |
+
+The cost of a request is its base fee plus its prover gas multiplied by the gas price.
+The base fee was 0.4554 PROVE for the first request and 0.4946 PROVE for the second request.
+Thus the base fee is 99.7% of the cost of a proof of one verification.
+In a batch of 100, the signatures share one base fee, so one signature costs 0.0065 PROVE.
+The gas cost for each signature stays at about 0.0015 PROVE.
+
+One verification takes 979,963 cycles in the batch, and 1,348,568 cycles in a proof of its own.
+The difference, about 370,000 cycles, is the fixed cost of one execution of a guest program.
+`bench/sp1-slh-dsa.md` gives the base fee, the gas price, and the gas cost of each request.
 
 ### Usage
 
