@@ -1,0 +1,27 @@
+[package]
+name = "slh-dsa-zisk-host"
+description = "ZisK host that executes and proves the SLH-DSA verification guest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+gpu = []
+proving = []
+
+[dependencies]
+slh-dsa = { workspace = true }
+slh-dsa-circuit = { workspace = true }
+zisk-sdk = { workspace = true }
+
+[build-dependencies]
+zisk-build = { workspace = true }
+
+[dev-dependencies]
+slh-dsa = { workspace = true, features = ["native-keccak"] }
+slh-dsa-kat = { workspace = true }
+
+[lints]
+workspace = true
