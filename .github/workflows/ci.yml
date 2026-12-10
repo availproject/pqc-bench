@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        zkvm: [leanvm, sp1]
+        zkvm: [leanvm, sp1, zisk]
         task: [clippy, test]
     steps:
       - uses: actions/checkout@v4

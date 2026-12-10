@@ -11,10 +11,13 @@ Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a 
 | GRANDPA justification, 801 of 1200 authorities | [leanXMSS](signatures/lean-xmss/README.md#grandpa-justification-cost-in-leanvm) | [leanVM `7ae421f`](zkvms/leanvm/README.md) | 463,759 | 194.2 KiB | 1.20 s | 5.68 ms | M1 Max |
 | BABE header range, 64 headers, 1200 authorities | [leanXMSS](signatures/lean-xmss/README.md#babe-header-range-cost-in-leanvm) | [leanVM `7ae421f`](zkvms/leanvm/README.md) | 2,871,741 | 201.5 KiB | 2.90 s | 7.06 ms | M1 Max |
 | One signature verification | [SLH-DSA-SHAKE-128s](signatures/slh-dsa/README.md) | [SP1 v6.10.0](zkvms/sp1/README.md) | 1,358,839 | n/a | 94.8 s | n/a | Xeon Gold 5418Y |
+| One signature verification | [SLH-DSA-SHAKE-128s](signatures/slh-dsa/README.md) | [ZisK v1.4.0-alpha](zkvms/zisk/README.md) | 229,143 | n/a | n/a | n/a | i7-1260P |
 
 - **M1 Max:** Apple M1 Max, 10 cores, 32 GB RAM; leanVM's experimental prover at log inverse rate 2, compiled for the machine's CPU.
 - **Xeon Gold 5418Y:** Intel Xeon Gold 5418Y, 58.6 GB RAM; SP1 compressed STARK on the CPU.
+- **i7-1260P:** Intel Core i7-1260P, 15.3 GiB RAM; ZisK emulator only, with no proof.
 - The SLH-DSA cycles are the median over the vectors that must verify. Its prover gas and Succinct Prover Network cost are in the [SP1 README](zkvms/sp1/README.md).
+- The ZisK cycles are ZisK steps, which ZisK counts after it transpiles RISC-V into its own instruction set, and not SP1 instructions.
 
 Each row links to the README with the full results and the command that reproduces them.
 [BENCHMARKS.md](BENCHMARKS.md) indexes every benchmark, and [`bench/`](bench) keeps the raw output of each run.
@@ -29,6 +32,7 @@ You need these tools:
 
 Each zkVM needs its own toolchain.
 `zkvms/sp1/README.md` describes the SP1 toolchain.
+`zkvms/zisk/README.md` describes the ZisK toolchain.
 
 > [!NOTE]
 > The recipe `make lint` also needs the local `rust-standards-check` tool.

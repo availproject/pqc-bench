@@ -1,0 +1,22 @@
+[package]
+name = "slh-dsa-zisk-guest"
+description = "ZisK zkVM guest program for SLH-DSA signature verification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "slh_dsa_shake_128s"
+path = "src/bin/slh_dsa_shake_128s.rs"
+test = false
+
+[dependencies]
+slh-dsa = { workspace = true }
+slh-dsa-circuit = { workspace = true }
+slh-dsa-zisk-keccak = { workspace = true }
+ziskos = { workspace = true }
+
+[lints]
+workspace = true
