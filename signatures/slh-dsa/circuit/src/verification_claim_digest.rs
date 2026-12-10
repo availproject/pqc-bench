@@ -4,8 +4,6 @@ use slh_dsa::{KeccakPermutation, Shake256Absorber};
 pub const INPUTS_DIGEST_BYTE_LENGTH: usize = 32;
 pub const CLAIM_DIGEST_PUBLIC_VALUES_BYTE_LENGTH: usize = 1 + INPUTS_DIGEST_BYTE_LENGTH;
 
-/// A verdict and the SHAKE256 digest of the public key, context, and message, for a zkVM whose public values are too small to hold the inputs.
-/// The digest is over the bytes that follow the verdict in `VerificationClaim::to_public_values`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VerificationClaimDigest {
     verdict: Verdict,
@@ -27,7 +25,6 @@ impl VerificationClaimDigest {
         }
     }
 
-    /// Decodes the first `CLAIM_DIGEST_PUBLIC_VALUES_BYTE_LENGTH` bytes, and ignores the bytes after them, such as a zkVM's zero padding.
     pub fn from_public_values(public_values: &[u8]) -> Result<Self, PublicValuesDecodingError> {
         let (verdict_byte, after_verdict) = public_values.split_first().ok_or(PublicValuesDecodingError::MissingVerdict)?;
         let (inputs_digest, _) = after_verdict
@@ -64,7 +61,7 @@ impl VerificationClaimDigest {
 #[cfg(test)]
 mod tests {
     use super::{INPUTS_DIGEST_BYTE_LENGTH, VerificationClaimDigest};
-    use crate::verification_claim::{PublicValuesDecodingError, Verdict};
+    use crate::verification_claim::{PublicValuesDecodingError, Verdict, VerificationClaim};
     use crate::verification_request::VerificationRequest;
     use sha3::Shake256;
     use sha3::digest::{ExtendableOutput, Update, XofReader};
@@ -72,24 +69,34 @@ mod tests {
     use slh_dsa_kat::{SignatureInterface, SignatureVerificationVector};
     use std::boxed::Box;
     use std::error::Error;
+    use std::vec::Vec;
 
-    fn claim_digests() -> Result<std::vec::Vec<(crate::VerificationClaim, VerificationClaimDigest)>, Box<dyn Error>> {
-        let mut digests = std::vec::Vec::new();
-        for vector in SignatureVerificationVector::slh_dsa_shake_128s()? {
-            let SignatureInterface::External { context } = vector.interface().clone() else {
-                continue;
-            };
-            let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), context, vector.signature().to_vec())?;
-            let claim = request.evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new());
-            let digest = VerificationClaimDigest::new(&claim, NativeKeccak::new());
-            digests.push((claim, digest));
+    const ZERO_PADDED_PUBLIC_VALUES_BYTE_LENGTH: usize = 256;
+
+    struct ExternalVectorClaim {
+        claim: VerificationClaim,
+        digest: VerificationClaimDigest,
+    }
+
+    impl ExternalVectorClaim {
+        fn all() -> Result<Vec<Self>, Box<dyn Error>> {
+            let mut claims = Vec::new();
+            for vector in SignatureVerificationVector::slh_dsa_shake_128s()? {
+                let SignatureInterface::External { context } = vector.interface().clone() else {
+                    continue;
+                };
+                let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), context, vector.signature().to_vec())?;
+                let claim = request.evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new());
+                let digest = VerificationClaimDigest::new(&claim, NativeKeccak::new());
+                claims.push(Self { claim, digest });
+            }
+            Ok(claims)
         }
-        Ok(digests)
     }
 
     #[test]
     fn inputs_digest_is_shake256_of_the_claim_public_values_after_the_verdict() -> Result<(), Box<dyn Error>> {
-        for (claim, digest) in claim_digests()? {
+        for ExternalVectorClaim { claim, digest } in ExternalVectorClaim::all()? {
             let public_values = claim.to_public_values();
             let (_, inputs) = public_values.split_first().ok_or("empty public values")?;
             let mut expected = [0; INPUTS_DIGEST_BYTE_LENGTH];
@@ -104,9 +111,9 @@ mod tests {
 
     #[test]
     fn claim_digest_survives_public_values_round_trip_with_zero_padding() -> Result<(), Box<dyn Error>> {
-        for (_, digest) in claim_digests()? {
+        for ExternalVectorClaim { digest, .. } in ExternalVectorClaim::all()? {
             let mut padded = digest.to_public_values().to_vec();
-            padded.resize(256, 0);
+            padded.resize(ZERO_PADDED_PUBLIC_VALUES_BYTE_LENGTH, 0);
             assert_eq!(VerificationClaimDigest::from_public_values(&padded)?, digest);
         }
         Ok(())
@@ -126,11 +133,11 @@ mod tests {
 
     #[test]
     fn rejected_verdict_is_byte_zero() -> Result<(), Box<dyn Error>> {
-        let rejected = claim_digests()?
+        let rejected = ExternalVectorClaim::all()?
             .into_iter()
-            .find(|(claim, _)| claim.verdict() == Verdict::Rejected)
+            .find(|external| external.claim.verdict() == Verdict::Rejected)
             .ok_or("no rejected external vector")?;
-        assert_eq!(rejected.1.to_public_values().first(), Some(&0));
+        assert_eq!(rejected.digest.to_public_values().first(), Some(&0));
         Ok(())
     }
 }
