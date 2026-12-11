@@ -51,3 +51,13 @@ impl<Parameters: ZiskGuestInstance> ZiskProver<Parameters> {
         Ok(VerificationClaimDigest::from_public_values(&public_values)?)
     }
 }
+
+impl ZiskProof {
+    /// The size of the proof's flat layout, without the random seed trailer that `ProveResult::save_proof` adds.
+    pub fn byte_length(&self) -> Result<usize, ZiskHostError> {
+        self.result
+            .get_proof_bytes()
+            .map(|bytes| bytes.len())
+            .map_err(|source| ZiskHostError::ProofEncoding { reason: source.to_string() })
+    }
+}
