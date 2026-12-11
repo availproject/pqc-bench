@@ -1,10 +1,11 @@
 use criterion::Criterion;
-use slh_dsa::Shake128s;
-use slh_dsa_circuit::VerificationRequest;
+use slh_dsa::{NativeKeccak, Shake128s};
+use slh_dsa_circuit::{VerificationClaimDigest, VerificationRequest};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use slh_dsa_zisk_host::ZiskProver;
 use std::error::Error;
 use std::hint::black_box;
+use std::time::Instant;
 
 const PROVING_SAMPLE_SIZE: usize = 10;
 
@@ -18,6 +19,19 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let request = VerificationRequest::new(vector.public_key().to_vec(), vector.message().to_vec(), context, vector.signature().to_vec())?;
     let prover = ZiskProver::<Shake128s>::new()?;
+
+    let proof = prover.prove(&request)?;
+    let verification_start = Instant::now();
+    let digest = prover.verify(&proof)?;
+    let verification_time = verification_start.elapsed();
+    let native_claim = request.clone().evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new());
+    if digest != VerificationClaimDigest::new(&native_claim, NativeKeccak::new()) {
+        return Err("proved claim digest differs from the native one".into());
+    }
+    println!(
+        "zisk/vadcop_final/shake_128s: proof {} bytes, verified in {verification_time:?}",
+        proof.byte_length()?
+    );
 
     let mut criterion = Criterion::default().sample_size(PROVING_SAMPLE_SIZE).configure_from_args();
     criterion.bench_function("zisk/prove_vadcop_final/shake_128s", |bencher| {
