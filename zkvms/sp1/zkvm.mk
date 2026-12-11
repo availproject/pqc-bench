@@ -77,3 +77,10 @@ bench-sp1-lean-xmss-babe-prove-cuda: ## Also prove each BABE header range with S
 .PHONY: example-sp1-lean-xmss-prove-on-spn
 example-sp1-lean-xmss-prove-on-spn: ## Prove one leanXMSS statement on the Succinct Prover Network (needs NETWORK_PRIVATE_KEY); ARGS="vectorx 1200 target" or ARGS="babe 64 1"
 	cargo run -p lean-xmss-sp1-host --release --features network,fixtures --example prove_on_spn -- $(ARGS)
+
+SP1_KECCAK_PERMUTE_12_IMAGE := pqc-bench-sp1-keccak-permute-12
+
+.PHONY: docker-sp1-slh-dsa-turboshake
+docker-sp1-slh-dsa-turboshake: ## In Docker, against SP1 PR #3091: test, clippy and report SP1 cost of SLH-DSA-TurboSHAKE-128s next to SHAKE-128s
+	docker build -f zkvms/sp1/keccak-permute-12.Dockerfile -t $(SP1_KECCAK_PERMUTE_12_IMAGE) .
+	docker run --rm --shm-size=16g -v $(SP1_KECCAK_PERMUTE_12_IMAGE)-target:/work/target -v $(SP1_KECCAK_PERMUTE_12_IMAGE)-sp1-target:/sp1/target -v $(SP1_KECCAK_PERMUTE_12_IMAGE)-registry:/usr/local/cargo/registry $(SP1_KECCAK_PERMUTE_12_IMAGE)

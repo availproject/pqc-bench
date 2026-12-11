@@ -16,6 +16,18 @@ The implementation passes the NIST ACVP signature verification vectors for SLH-D
 `kats/README.md` records the source of these vectors for sake of reproduction.
 The tests check these vectors natively, and they check the pure SLH-DSA vectors inside the executor of each zkVM.
 
+### SLH-DSA-TurboSHAKE-128s
+
+`TurboShake128s` is an experimental parameter set, which is not in FIPS 205.
+It is SLH-DSA-SHAKE-128s with TurboSHAKE256 of RFC 9861, with the domain separation byte `0x1F`, in place of SHAKE256.
+TurboSHAKE256 with this byte is the SHAKE256 sponge over Keccak-p[1600, 12], the last 12 rounds of Keccak-f[1600].
+Thus `TurboShake128s` has the parameters, key size, and signature size of `Shake128s`, and its verify function is the same code with a different permutation.
+
+Verify a `TurboShake128s` signature with a 12-round permutation, such as `NativeKeccakP12` natively or `Sp1KeccakP12` in SP1.
+The caller selects the permutation, and a 24-round permutation rejects each valid signature.
+The tests check the sponge with `NativeKeccakP12` against the TurboSHAKE256 vectors of RFC 9861.
+NIST has no vectors for this parameter set, so `kats/README.md` describes how this repository made its vectors.
+
 ## Layout
 
 | Directory | Crate | Content |

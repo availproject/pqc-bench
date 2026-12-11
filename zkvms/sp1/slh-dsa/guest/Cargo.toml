@@ -7,10 +7,21 @@ rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+turboshake = []
+
 [dependencies]
 slh-dsa = { workspace = true }
 slh-dsa-circuit = { workspace = true }
 sp1-zkvm = { workspace = true }
+
+[[bin]]
+name = "slh_dsa_turboshake_128s"
+required-features = ["turboshake"]
+
+[[bin]]
+name = "slh_dsa_turboshake_128s_batch"
+required-features = ["turboshake"]
 
 [lints]
 workspace = true
