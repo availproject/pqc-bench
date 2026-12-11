@@ -307,3 +307,40 @@ stdin.write_vec(message);
 stdin.write_vec(context_bytes);
 stdin.write_vec(signature_bytes);
 ```
+
+## SLH-DSA-TurboSHAKE-128s
+
+> [!WARNING]
+> Experimental. The guest programs call the `KECCAK_PERMUTE_12` precompile of SP1 [PR #3091](https://github.com/succinctlabs/sp1/pull/3091), which no SP1 release has.
+> They build only with the `turboshake` feature, against the PR.
+
+`slh_dsa_turboshake_128s` and `slh_dsa_turboshake_128s_batch` verify SLH-DSA-TurboSHAKE-128s, which `signatures/slh-dsa/README.md` describes.
+Each permutation is one call of `Sp1KeccakP12`, which runs Keccak-p[1600, 12] in the precompile: the precompile adds 12 rows for it, and 24 rows for a call of `Sp1Keccak`.
+
+Run the execution tests, clippy, and the execution cost of both parameter sets against the PR with this command:
+
+```bash
+make docker-sp1-slh-dsa-turboshake
+```
+
+The image clones the PR at a fixed commit, and a cargo `[patch]` in its global cargo config points each SP1 crate of `Cargo.lock` at the clone.
+Thus the repository's `Cargo.toml` and `Cargo.lock` stay on SP1 v6.10.0.
+The container needs a large `/dev/shm` for the SP1 native executor, and the recipe gives it 16 GiB.
+Two Docker volumes keep the build directories between runs.
+
+### Execution cost
+
+Intel Xeon Gold 5418Y, 2026-12-11, PR commit `a8a2930`; raw output in [bench/sp1-slh-dsa-turboshake.md](../../bench/sp1-slh-dsa-turboshake.md).
+Both parameter sets verify the two external records that must verify.
+The records of the two files have the same messages and context strings, and differ in key pair and signature.
+
+| Metric | SHAKE-128s median | TurboSHAKE-128s median | Ratio |
+| :-- | --: | --: | --: |
+| Instructions | 1,358,843 | 1,418,826 | 1.044 |
+| Syscalls | 2,207 | 2,315 | 1.049 |
+| Prover gas | 4,165,393 | 2,805,787 | 0.674 |
+| Prover gas per syscall | 1,887 | 1,212 | 0.642 |
+
+The number of hashes of a verification depends on the signature, through the lengths of the WOTS+ chains.
+The median TurboSHAKE-128s record needs about 5 % more hashes than the median SHAKE-128s record, so it has more instructions and syscalls.
+Prover gas for each syscall, which is almost always a permutation, removes this difference: the 12-round precompile cuts it by about 36 %.
