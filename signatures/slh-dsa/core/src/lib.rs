@@ -26,7 +26,7 @@ mod xmss;
 pub use context::{Context, ContextLengthError};
 pub use keccak::{KECCAK_LANE_COUNT, KeccakPermutation, KeccakState};
 #[cfg(feature = "native-keccak")]
-pub use native_keccak::NativeKeccak;
+pub use native_keccak::{NativeKeccak, NativeKeccakP12};
 pub use parameter_set::{HashNode, ParameterSet};
 pub use public_key::{PublicKey, PublicKeyLengthError};
 pub use shake_128s::Shake128s;

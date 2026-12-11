@@ -167,9 +167,13 @@ impl<Permutation: KeccakPermutation> Shake256Squeezer<Permutation> {
 #[cfg(all(test, feature = "native-keccak"))]
 mod tests {
     use super::{SHAKE256_RATE_BYTE_LENGTH, Shake256Absorber};
-    use crate::native_keccak::NativeKeccak;
+    use crate::native_keccak::{NativeKeccak, NativeKeccakP12};
     use sha3::Shake256;
     use sha3::digest::{ExtendableOutput, Update, XofReader};
+    use std::boxed::Box;
+    use std::error::Error;
+    use std::vec;
+    use std::vec::Vec;
 
     const LONGEST_INPUT_BYTE_LENGTH: usize = 3 * SHAKE256_RATE_BYTE_LENGTH + 1;
     const OUTPUT_BYTE_LENGTH: usize = 2 * SHAKE256_RATE_BYTE_LENGTH + 7;
@@ -211,6 +215,38 @@ mod tests {
             absorber.finalize().squeeze(&mut bytes);
             Self { bytes }
         }
+    }
+
+    fn turboshake256(message: &[u8], output: &mut [u8]) {
+        let mut absorber = Shake256Absorber::new(NativeKeccakP12::new());
+        absorber.absorb(message);
+        absorber.finalize().squeeze(output);
+    }
+
+    #[test]
+    fn sponge_with_twelve_rounds_matches_rfc_9861_turboshake256_vectors() -> Result<(), Box<dyn Error>> {
+        let mut output = [0u8; 64];
+        turboshake256(&[], &mut output);
+        assert_eq!(
+            const_hex::encode(output),
+            "367a329dafea871c7802ec67f905ae13c57695dc2c6663c61035f59a18f8e7db11edc0e12e91ea60eb6b32df06dd7f002fbafabb6e13ec1cc20d995547600db0"
+        );
+
+        let pattern: Vec<u8> = (0u8..=0xfa).cycle().take(17 * 17 * 17).collect();
+        turboshake256(&pattern, &mut output);
+        assert_eq!(
+            const_hex::encode(output),
+            "c74ebc919a5b3b0dd1228185ba02d29ef442d69d3d4276a93efe0bf9a16a7dc0cd4eabadab8cd7a5edd96695f5d360abe09e2c6511a3ec397da3b76b9e1674fb"
+        );
+
+        let mut long_output = vec![0u8; 10032];
+        turboshake256(&[], &mut long_output);
+        let last_bytes = long_output.get(10000..).ok_or("short output")?;
+        assert_eq!(
+            const_hex::encode(last_bytes),
+            "abefa11630c661269249742685ec082f207265dccf2f43534e9c61ba0c9d1d75"
+        );
+        Ok(())
     }
 
     #[test]
