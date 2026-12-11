@@ -1,15 +1,14 @@
-use crate::sp1_keccak::Sp1Keccak;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
-use slh_dsa::ParameterSet;
+use slh_dsa::{KeccakPermutation, ParameterSet};
 use slh_dsa_circuit::{BatchVerificationClaim, VerificationClaimDigest, VerificationRequest};
 
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Sp1BatchVerificationProgram<Parameters> {
-    parameters: PhantomData<Parameters>,
+pub struct Sp1BatchVerificationProgram<Parameters, Permutation> {
+    parameters: PhantomData<(Parameters, Permutation)>,
 }
 
-impl<Parameters: ParameterSet> Sp1BatchVerificationProgram<Parameters> {
+impl<Parameters: ParameterSet, Permutation: KeccakPermutation + Default> Sp1BatchVerificationProgram<Parameters, Permutation> {
     #[must_use]
     pub fn new() -> Self {
         Self { parameters: PhantomData }
@@ -26,8 +25,8 @@ impl<Parameters: ParameterSet> Sp1BatchVerificationProgram<Parameters> {
             let Ok(request) = VerificationRequest::new(public_key, message, context, signature) else {
                 return;
             };
-            let claim = request.evaluate::<Parameters, Sp1Keccak>(Sp1Keccak);
-            claim_digests.push(VerificationClaimDigest::new(&claim, Sp1Keccak));
+            let claim = request.evaluate::<Parameters, Permutation>(Permutation::default());
+            claim_digests.push(VerificationClaimDigest::new(&claim, Permutation::default()));
         }
         sp1_zkvm::io::commit_slice(&BatchVerificationClaim::new(claim_digests).to_public_values());
     }
