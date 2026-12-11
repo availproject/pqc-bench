@@ -2,6 +2,7 @@ use core::fmt;
 use core::num::ParseIntError;
 
 const SLH_DSA_SHAKE_128S_VECTORS: &str = include_str!("../../kats/slh-dsa-shake-128s-sigver.kat");
+const SLH_DSA_TURBOSHAKE_128S_VECTORS: &str = include_str!("../../kats/slh-dsa-turboshake-128s-sigver.kat");
 const RECORD_SEPARATOR: &str = "\n\n";
 const FIELD_SEPARATOR: char = '=';
 const INTERNAL_INTERFACE_NAME: &str = "internal";
@@ -113,8 +114,15 @@ impl<'text> VectorRecord<'text> {
 
 impl SignatureVerificationVector {
     pub fn slh_dsa_shake_128s() -> Result<Vec<Self>, SignatureVerificationVectorError> {
-        SLH_DSA_SHAKE_128S_VECTORS
-            .split(RECORD_SEPARATOR)
+        Self::parse_records(SLH_DSA_SHAKE_128S_VECTORS)
+    }
+
+    pub fn slh_dsa_turboshake_128s() -> Result<Vec<Self>, SignatureVerificationVectorError> {
+        Self::parse_records(SLH_DSA_TURBOSHAKE_128S_VECTORS)
+    }
+
+    fn parse_records(text: &str) -> Result<Vec<Self>, SignatureVerificationVectorError> {
+        text.split(RECORD_SEPARATOR)
             .filter(|record| !record.trim().is_empty())
             .map(|record| VectorRecord::new(record).into_vector())
             .collect()
@@ -184,6 +192,7 @@ mod tests {
     const VECTOR_COUNT_PER_INTERFACE: usize = 14;
     const ACCEPTED_VECTOR_COUNT: usize = 4;
     const EMPTY_CONTEXT_TEST_CASE_ID: u32 = 349;
+    const TURBOSHAKE_EMPTY_CONTEXT_TEST_CASE_ID: u32 = 8;
 
     #[test]
     fn shake_128s_file_has_fourteen_internal_and_fourteen_external_vectors() -> Result<(), Box<dyn Error>> {
@@ -215,6 +224,22 @@ mod tests {
             .find(|vector| vector.test_case_id() == EMPTY_CONTEXT_TEST_CASE_ID)
             .ok_or("no empty context vector")?;
         assert_eq!(vector.interface(), &SignatureInterface::External { context: Vec::new() });
+        Ok(())
+    }
+
+    #[test]
+    fn turboshake_128s_file_has_the_layout_of_the_shake_128s_file() -> Result<(), Box<dyn Error>> {
+        let vectors = SignatureVerificationVector::slh_dsa_turboshake_128s()?;
+        let internal_count = vectors.iter().filter(|vector| vector.interface() == &SignatureInterface::Internal).count();
+        assert_eq!(internal_count, VECTOR_COUNT_PER_INTERFACE);
+        assert_eq!(vectors.len() - internal_count, VECTOR_COUNT_PER_INTERFACE);
+        let accepted_count = vectors.iter().filter(|vector| vector.expected_verdict() == ExpectedVerdict::Accepted).count();
+        assert_eq!(accepted_count, ACCEPTED_VECTOR_COUNT);
+        let empty_context_vector = vectors
+            .iter()
+            .find(|vector| vector.test_case_id() == TURBOSHAKE_EMPTY_CONTEXT_TEST_CASE_ID)
+            .ok_or("no empty context vector")?;
+        assert_eq!(empty_context_vector.interface(), &SignatureInterface::External { context: Vec::new() });
         Ok(())
     }
 }
