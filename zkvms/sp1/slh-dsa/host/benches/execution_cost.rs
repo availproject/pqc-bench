@@ -1,7 +1,7 @@
 use slh_dsa::Shake128s;
 use slh_dsa_circuit::{Verdict, VerificationRequest};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
-use slh_dsa_sp1_host::{Sp1Execution, Sp1Executor};
+use slh_dsa_sp1_host::{Sp1Execution, Sp1Executor, Sp1GuestInstance};
 use std::error::Error;
 
 struct CostSummary {
@@ -16,18 +16,30 @@ impl CostSummary {
         Self { metric_name, sorted_samples }
     }
 
+    fn all(executions: &[Sp1Execution]) -> [Self; 3] {
+        [
+            Self::new("Instructions", executions, Sp1Execution::instruction_count),
+            Self::new("Syscalls", executions, Sp1Execution::syscall_count),
+            Self::new("Prover gas", executions, |execution| execution.prover_gas().unwrap_or_default()),
+        ]
+    }
+
+    fn median(&self) -> u64 {
+        self.sorted_samples.get(self.sorted_samples.len() / 2).copied().unwrap_or_default()
+    }
+
     fn row(&self) -> String {
         let minimum = self.sorted_samples.first().copied().unwrap_or_default();
-        let median = self.sorted_samples.get(self.sorted_samples.len() / 2).copied().unwrap_or_default();
+        let median = self.median();
         let maximum = self.sorted_samples.last().copied().unwrap_or_default();
         format!("| {:<12} | {minimum:>12} | {median:>12} | {maximum:>12} |", self.metric_name)
     }
 }
 
-fn main() -> Result<(), Box<dyn Error>> {
-    let executor = Sp1Executor::<Shake128s>::new();
+fn report<Parameters: Sp1GuestInstance>(scheme_name: &str, vectors: Vec<SignatureVerificationVector>) -> Result<[CostSummary; 3], Box<dyn Error>> {
+    let executor = Sp1Executor::<Parameters>::new();
     let mut executions = Vec::new();
-    let accepted_external_vectors = SignatureVerificationVector::slh_dsa_shake_128s()?
+    let accepted_external_vectors = vectors
         .into_iter()
         .filter(|vector| matches!(vector.interface(), SignatureInterface::External { .. }) && vector.expected_verdict() == ExpectedVerdict::Accepted);
     for vector in accepted_external_vectors {
@@ -47,14 +59,34 @@ fn main() -> Result<(), Box<dyn Error>> {
         executions.push(execution);
     }
 
-    println!("## SP1 execution cost of SLH-DSA-SHAKE-128s verify over {} vectors\n", executions.len());
+    println!("## SP1 execution cost of {scheme_name} verify over {} vectors\n", executions.len());
     println!("| {:<12} | {:>12} | {:>12} | {:>12} |", "Metric", "Minimum", "Median", "Maximum");
     println!("| {:-<12} | {:->12} | {:->12} | {:->12} |", "", "", "", "");
-    println!("{}", CostSummary::new("Instructions", &executions, Sp1Execution::instruction_count).row());
-    println!("{}", CostSummary::new("Syscalls", &executions, Sp1Execution::syscall_count).row());
-    println!(
-        "{}",
-        CostSummary::new("Prover gas", &executions, |execution| execution.prover_gas().unwrap_or_default()).row()
-    );
+    let summaries = CostSummary::all(&executions);
+    for summary in &summaries {
+        println!("{}", summary.row());
+    }
+    println!();
+    Ok(summaries)
+}
+
+#[cfg(not(feature = "turboshake"))]
+fn main() -> Result<(), Box<dyn Error>> {
+    report::<Shake128s>("SLH-DSA-SHAKE-128s", SignatureVerificationVector::slh_dsa_shake_128s()?)?;
+    Ok(())
+}
+
+#[cfg(feature = "turboshake")]
+fn main() -> Result<(), Box<dyn Error>> {
+    let shake_summaries = report::<Shake128s>("SLH-DSA-SHAKE-128s", SignatureVerificationVector::slh_dsa_shake_128s()?)?;
+    let turboshake_summaries = report::<slh_dsa::TurboShake128s>("SLH-DSA-TurboSHAKE-128s", SignatureVerificationVector::slh_dsa_turboshake_128s()?)?;
+    println!("## Median of SLH-DSA-TurboSHAKE-128s over median of SLH-DSA-SHAKE-128s\n");
+    println!("| {:<12} | {:>12} | {:>12} | {:>8} |", "Metric", "SHAKE", "TurboSHAKE", "Ratio");
+    println!("| {:-<12} | {:->12} | {:->12} | {:->8} |", "", "", "", "");
+    for (shake, turboshake) in shake_summaries.iter().zip(&turboshake_summaries) {
+        let (shake_median, turboshake_median) = (shake.median(), turboshake.median());
+        let ratio = f64::from(u32::try_from(turboshake_median)?) / f64::from(u32::try_from(shake_median)?.max(1));
+        println!("| {:<12} | {shake_median:>12} | {turboshake_median:>12} | {ratio:>8.3} |", shake.metric_name);
+    }
     Ok(())
 }
