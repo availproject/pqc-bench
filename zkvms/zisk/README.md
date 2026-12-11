@@ -124,7 +124,22 @@ The GPU benchmark needs an NVIDIA GPU and a GPU build of ZisK, so install the to
 Do not run the CPU benchmark on a machine with little memory.
 CPU proving needs about 43 GB of memory.
 
-These benchmarks have not run yet, so this README has no proving time.
+The benchmark first makes one proof, verifies it, checks that the committed digest is equal to the digest that the host computes natively, and prints the proof size and the verification time.
+Then Criterion measures the proving time.
+
+One VADCOP final STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 16 vCPUs and 58.6 GB RAM:
+
+| Proof | Proving time | Proof size | Verification time |
+| --- | ---: | ---: | ---: |
+| VADCOP final STARK | 611 s | 412,760 bytes | 2.13 ms |
+
+The proving time is of one proof, from the start of the execution to the end of the VADCOP final proof.
+It does not include the one-time setup of the program.
+Of the 611 s, the witness contributions take 52.6 s, the inner proofs take 537.3 s, and the VADCOP final proof takes 21.0 s.
+The proof size is the length of the proof's flat layout, without the random seed trailer.
+
+The proving key is about 19 GiB on disk when it is installed, and about 95 GiB after the constant tree files are generated.
+The first proof also generates the constant tree files of the recursion, so keep about 100 GiB of free disk for the proving key.
 
 The proof is a VADCOP final STARK, which is hash-based.
 The host does not wrap it into a SNARK.
