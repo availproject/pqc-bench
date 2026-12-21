@@ -19,6 +19,12 @@ make bench-zisk-slh-dsa-execution
 | --- | ---: | ---: | ---: |
 | Steps | 226,397 | 229,143 | 229,143 |
 
+On 2026-12-21, the benchmark changed to 100 signatures in one execution, and the guest changed to commit one aggregate digest:
+
+| Metric | 100 signatures | Per signature |
+| --- | ---: | ---: |
+| Steps | 22,826,514 | 228,265 |
+
 ## Proving time
 
 One VADCOP final STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 16 vCPUs and 58.6 GB RAM:

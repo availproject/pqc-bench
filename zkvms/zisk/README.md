@@ -99,18 +99,19 @@ Then the public values decode as a rejected verdict with an all-zero digest, whi
 
 ### Execution cost
 
-Run this command to measure the ZisK execution cost of verify for the pure SLH-DSA vectors that must verify:
+Run this command to measure the ZisK execution cost of verify for 100 signatures in one execution:
 
 ```bash
 make bench-zisk-slh-dsa-execution
 ```
 
 This benchmark only executes the guest, so you can run it on any machine.
-It prints the step count.
+The batch repeats the pure SLH-DSA vectors that must verify.
+The benchmark prints the step count of the batch, and of one signature, which is the step count divided by 100.
 
-| Metric | Minimum | Median | Maximum |
-| --- | ---: | ---: | ---: |
-| Steps | 226397 | 229143 | 229143 |
+| Metric | 100 signatures | Per signature |
+| --- | ---: | ---: |
+| Steps | 22826514 | 228265 |
 
 ZisK counts steps after it transpiles the RISC-V program into its own instruction set.
 
