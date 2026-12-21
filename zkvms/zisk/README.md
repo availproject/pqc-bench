@@ -133,9 +133,13 @@ The GPU benchmark needs an NVIDIA GPU and a GPU build of ZisK, so install the to
 Do not run the CPU benchmark on a machine with little memory.
 CPU proving needs about 43 GB of memory.
 
-The benchmark first makes one proof, verifies it, checks that the committed digest is equal to the digest that the host computes natively, and prints the proof size and the verification time.
-Then Criterion measures the proving time.
+Each proof is of 100 signatures.
+Only two pure SLH-DSA vectors must verify, so the batch repeats them.
+The benchmark first makes one proof, verifies it, and checks that the committed digest is equal to the digest that the host computes natively.
+Then it makes 10 more proofs, and prints the minimum, median, and maximum proving time.
+It prints each result for the 100 signatures, and for one signature, which is the result divided by 100.
 
+This result is from before the benchmark proved a batch, so its proof is of one signature.
 One VADCOP final STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 16 vCPUs and 58.6 GB RAM:
 
 | Proof | Proving time | Proof size | Verification time |
