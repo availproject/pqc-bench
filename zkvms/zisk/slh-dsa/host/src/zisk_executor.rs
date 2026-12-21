@@ -26,8 +26,8 @@ impl<Parameters: ZiskGuestInstance> ZiskExecutor<Parameters> {
         })
     }
 
-    pub fn execute(&self, request: &VerificationRequest) -> Result<ZiskExecution, ZiskHostError> {
-        let stdin = ZiskGuestInput::from_request(request).into_stdin();
+    pub fn execute(&self, requests: &[VerificationRequest]) -> Result<ZiskExecution, ZiskHostError> {
+        let stdin = ZiskGuestInput::from_requests(requests).into_stdin();
         let output = self
             .client
             .execute(&Parameters::GUEST_PROGRAM, stdin, None, None)

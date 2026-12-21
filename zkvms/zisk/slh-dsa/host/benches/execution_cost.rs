@@ -3,6 +3,7 @@ use slh_dsa_circuit::{Verdict, VerificationRequest};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
 use slh_dsa_zisk_host::{ZiskExecution, ZiskExecutor};
 use std::error::Error;
+use std::slice::from_ref;
 
 struct CostSummary {
     metric_name: &'static str,
@@ -40,7 +41,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             context.clone(),
             vector.signature().to_vec(),
         )?;
-        let execution = executor.execute(&request)?;
+        let execution = executor.execute(from_ref(&request))?;
         if execution.claim().verdict() != Verdict::Accepted {
             return Err("known answer vector was rejected inside the ZisK guest".into());
         }

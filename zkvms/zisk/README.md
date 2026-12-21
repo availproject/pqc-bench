@@ -59,6 +59,7 @@ The ZisK execution tests only execute the guest program in the ZisK emulator.
 They do not make proofs.
 For each pure SLH-DSA vector, the test checks the verdict.
 It also checks that the committed digest is equal to the digest that the host computes natively.
+Then the test checks the same for one batch of all these vectors.
 
 Use these recipes for the other ZisK checks:
 
@@ -77,16 +78,23 @@ The host compiles the whole guest each time that it builds, which takes about 2 
 
 ZisK has at most 256 bytes of public values.
 The public key, the context string, and the message are up to 8,287 bytes for the known answer vectors.
-So the ZisK guest commits a `VerificationClaimDigest` of 33 bytes:
+So the ZisK guest makes a `VerificationClaimDigest` of 33 bytes for each signature:
 
 1. One verdict byte: 1 for accepted, 0 for rejected.
 2. The SHAKE256 digest, 32 bytes, of the bytes that follow the verdict in `VerificationClaim::to_public_values`.
 
 These bytes are the public key, the length of the context string, the context string, and the message.
-The verifier computes the digest of the inputs that it expects, and compares it with the committed digest.
+
+The guest verifies a batch of signatures in one execution.
+It commits only `VerificationClaimDigest::aggregate` of the batch, which also has 33 bytes:
+
+1. One verdict byte: 1 if every signature is accepted, 0 if not.
+2. The SHAKE256 digest, 32 bytes, of the 33 bytes of each signature, in order.
+
+The verifier computes the aggregate of the claims that it expects, and compares it with the committed one.
 
 ZisK fills the rest of the public values with zero bytes.
-If the guest refuses its input, it commits nothing.
+If the guest refuses one of its inputs, it commits nothing.
 Then the public values decode as a rejected verdict with an all-zero digest, which does not match the digest of the expected inputs.
 
 ### Execution cost
@@ -183,7 +191,8 @@ fn main() {
 }
 ```
 
-`ZiskVerificationProgram` in `slh-dsa-zisk-guest` has the same body.
+This program verifies one signature.
+`ZiskVerificationProgram` in `slh-dsa-zisk-guest` first reads the number of signatures as a `u64`, does the same for each signature, and commits the aggregate of the claim digests.
 
 `VerificationRequest::new` returns an error when the context string is longer than 255 bytes.
 `signatures/slh-dsa/README.md` describes the verdict for a public key or a signature with a wrong length.

@@ -30,8 +30,8 @@ impl<Parameters: ZiskGuestInstance> ZiskProver<Parameters> {
         })
     }
 
-    pub fn prove(&self, request: &VerificationRequest) -> Result<ZiskProof, ZiskHostError> {
-        let stdin = ZiskGuestInput::from_request(request).into_stdin();
+    pub fn prove(&self, requests: &[VerificationRequest]) -> Result<ZiskProof, ZiskHostError> {
+        let stdin = ZiskGuestInput::from_requests(requests).into_stdin();
         let result = self
             .client
             .prove(&Parameters::GUEST_PROGRAM, stdin)

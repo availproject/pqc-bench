@@ -6,12 +6,15 @@ pub(crate) struct ZiskGuestInput {
 }
 
 impl ZiskGuestInput {
-    pub(crate) fn from_request(request: &VerificationRequest) -> Self {
+    pub(crate) fn from_requests(requests: &[VerificationRequest]) -> Self {
         let stdin = ZiskStdin::new();
-        stdin.write_slice(request.public_key());
-        stdin.write_slice(request.message());
-        stdin.write_slice(request.context());
-        stdin.write_slice(request.signature());
+        stdin.write(&requests.len());
+        for request in requests {
+            stdin.write_slice(request.public_key());
+            stdin.write_slice(request.message());
+            stdin.write_slice(request.context());
+            stdin.write_slice(request.signature());
+        }
         Self { stdin }
     }
 
