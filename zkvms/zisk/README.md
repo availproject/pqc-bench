@@ -130,6 +130,19 @@ make bench-zisk-slh-dsa-prove-gpu
 Both benchmarks need the proving key.
 The GPU benchmark needs an NVIDIA GPU and a GPU build of ZisK, so install the toolchain without `--cpu`.
 
+`Dockerfile` has all the prerequisites of the GPU benchmark.
+The machine needs only an NVIDIA driver, Docker, and the NVIDIA Container Toolkit.
+Run these commands from the root of the repository, on the machine with the GPU:
+
+```bash
+docker build -t pqc-bench-zisk -f zkvms/zisk/Dockerfile \
+  --build-arg CUDA_ARCHS="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -n1 | tr -d .)" .
+docker run --rm --gpus all --ipc=host -v zisk-home:/root/.zisk pqc-bench-zisk 2>&1 | tee zisk-slh-dsa-gpu.log
+```
+
+`CUDA_ARCHS` is the compute capability of the GPU without the dot, such as `89` for an RTX 4090.
+The first run downloads the proving key and generates its constant tree files into the `zisk-home` volume, and the next runs use them again.
+
 Do not run the CPU benchmark on a machine with little memory.
 CPU proving needs about 43 GB of memory.
 
