@@ -15,15 +15,10 @@ The benchmark executes the guest in the ZisK emulator, and it needs no proving k
 make bench-zisk-slh-dsa-execution
 ```
 
-| Metric | Minimum | Median | Maximum |
-| --- | ---: | ---: | ---: |
-| Steps | 226,397 | 229,143 | 229,143 |
-
-On 2026-12-21, the benchmark changed to 100 signatures in one execution, and the guest changed to commit one aggregate digest:
-
 | Metric | 100 signatures | Per signature |
 | --- | ---: | ---: |
-| Steps | 22,826,514 | 228,265 |
+| Steps | 13,044,648 | 130,446 |
+
 
 ## Proving time
 
@@ -32,17 +27,3 @@ One VADCOP final STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 1
 ```bash
 make bench-zisk-slh-dsa-prove-cpu
 ```
-
-| Proof | Proving time | Proof size | Verification time |
-| --- | ---: | ---: | ---: |
-| VADCOP final STARK | 611 s | 412,760 bytes | 2.13 ms |
-
-The proving time is of one proof, from the start of the execution to the end of the VADCOP final proof, without the one-time setup of the program.
-The run stopped after the first proof, so Criterion gave no statistics.
-
-| Phase | Time |
-| --- | ---: |
-| Execution | 0.06 s |
-| Witness contributions | 52.6 s |
-| Inner proofs | 537.3 s |
-| VADCOP final proof | 21.0 s |

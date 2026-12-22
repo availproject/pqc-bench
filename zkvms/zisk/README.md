@@ -111,7 +111,7 @@ The benchmark prints the step count of the batch, and of one signature, which is
 
 | Metric | 100 signatures | Per signature |
 | --- | ---: | ---: |
-| Steps | 22826514 | 228265 |
+| Steps | 13044648 | 130446 |
 
 ZisK counts steps after it transpiles the RISC-V program into its own instruction set.
 

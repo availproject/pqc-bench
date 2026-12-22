@@ -80,7 +80,8 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
     }
 
     pub(crate) fn hash_node<Address: SingleNodeAddress>(&self, address: &Address, node: &Parameters::Node) -> Parameters::Node {
-        let mut sponge = self.addressed_single_block(address);
+        let mut sponge = SingleBlockShake256::default();
+        self.write_seed_and_address(&mut sponge, address);
         sponge.write_lanes(node.as_ref());
         sponge.finalize_into(self.permutation)
     }
@@ -91,7 +92,8 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
         left_node: &Parameters::Node,
         right_node: &Parameters::Node,
     ) -> Parameters::Node {
-        let mut sponge = self.addressed_single_block(address);
+        let mut sponge = SingleBlockShake256::default();
+        self.write_seed_and_address(&mut sponge, address);
         sponge.write_lanes(left_node.as_ref());
         sponge.write_lanes(right_node.as_ref());
         sponge.finalize_into(self.permutation)
@@ -104,11 +106,9 @@ impl<Parameters: ParameterSet, Permutation: KeccakPermutation> TweakableHasher<P
         }
     }
 
-    fn addressed_single_block<Address: HashAddress>(&self, address: &Address) -> SingleBlockShake256 {
-        let mut sponge = SingleBlockShake256::default();
+    fn write_seed_and_address<Address: HashAddress>(&self, sponge: &mut SingleBlockShake256, address: &Address) {
         sponge.write_lanes(self.public_seed.as_ref());
         sponge.write_lanes(address.address_lanes());
-        sponge
     }
 
     fn addressed_absorber<Address: HashAddress>(&self, address: &Address) -> Shake256Absorber<Permutation> {
