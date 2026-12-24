@@ -20,7 +20,7 @@ make bench-sp1-slh-dsa-execution
 
 ## Proving time
 
-One compressed STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM:
+One compressed STARK proof of one verification on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM:
 
 ```bash
 make bench-sp1-slh-dsa-prove-cpu
@@ -29,6 +29,9 @@ make bench-sp1-slh-dsa-prove-cpu
 | Proof | Time |
 | --- | ---: |
 | Compressed STARK | 94.8 s (94.1 s to 95.5 s) |
+
+This time came from the benchmark before it proved a batch.
+The benchmark now proves 100 verifications in one proof, and there is no result for the batch yet.
 
 ## On the Succinct Prover Network
 
