@@ -152,17 +152,25 @@ The benchmark first makes one proof, verifies it, and checks that the committed 
 Then it makes 10 more proofs, and prints the minimum, median, and maximum proving time.
 It prints each result for the 100 signatures, and for one signature, which is the result divided by 100.
 
-This result is from before the benchmark proved a batch, so its proof is of one signature.
-One VADCOP final STARK proof on the CPU of an Intel(R) Xeon(R) Gold 5418Y with 16 vCPUs and 58.6 GB RAM:
+VADCOP final STARK proofs on an NVIDIA GeForce RTX 4090 with 24 GB, in a machine with two AMD EPYC 7452 CPUs, 128 threads, and 1 TiB RAM:
 
-| Proof | Proving time | Proof size | Verification time |
-| --- | ---: | ---: | ---: |
-| VADCOP final STARK | 611 s | 412,760 bytes | 2.13 ms |
+| Metric | 100 signatures | Per signature |
+| --- | ---: | ---: |
+| Median proving time | 15.17 s | 151.7 ms |
+| Minimum proving time | 14.94 s | 149.4 ms |
+| Maximum proving time | 15.31 s | 153.1 ms |
+| Proof size | 412,760 bytes | 4,127.6 bytes |
+| Verification time | 3.21 ms | 32.1 µs |
 
 The proving time is of one proof, from the start of the execution to the end of the VADCOP final proof.
-It does not include the one-time setup of the program.
-Of the 611 s, the witness contributions take 52.6 s, the inner proofs take 537.3 s, and the VADCOP final proof takes 21.0 s.
+It does not include the one-time setup of the program, which took 66 s.
+Over the 10 proofs, the median execution takes 1.07 s, the witness contributions 2.00 s, the inner proofs 11.85 s, and the VADCOP final proof 0.20 s.
 The proof size is the length of the proof's flat layout, without the random seed trailer.
+It is equal to the size of an earlier proof of one signature, so the size of the proof does not grow with the batch.
+The verifier checks the whole proof one time, on the CPU of the same machine.
+
+24 GB of GPU memory is enough, but ZisK warns that the memory is short, and it uses smaller buffers.
+A GPU with more memory can be faster.
 
 The proving key is about 19 GiB on disk when it is installed, and about 95 GiB after the constant tree files are generated.
 The first proof also generates the constant tree files of the recursion, so keep about 100 GiB of free disk for the proving key.
