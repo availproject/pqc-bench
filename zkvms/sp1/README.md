@@ -192,16 +192,6 @@ SP1 proving needs atleast 16GiB memory.
 The benchmark proves the batch guest program `slh_dsa_shake_128s_batch`, with the same 100 signatures as the example `prove_on_spn`.
 Divide the time by 100 to get the time for each signature.
 
-The result below is for a proof of one verification, from before the benchmark proved a batch.
-There is no result for the batch yet.
-
-```bash
-# CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
-
-sp1/prove_compressed/shake_128s_simple
-                        time:   [94.124 s 94.776 s 95.459 s]
-```
-
 ### Proving on the Succinct Prover Network
 
 The example `prove_on_spn` sends one compressed proof request to the Succinct Prover Network (SPN).
