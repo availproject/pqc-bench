@@ -63,7 +63,7 @@ impl SingleBlockShake256 {
         self.rate_offset = self.rate_offset.advanced_by(input_lanes.len() * LANE_BYTE_LENGTH);
     }
 
-    pub(crate) fn finalize_into<Output: Default + AsMut<[u64]>, Permutation: KeccakPermutation>(mut self, permutation: Permutation) -> Output {
+    pub(crate) fn finalize_into<Output: Default + AsMut<[u64]>, Permutation: KeccakPermutation>(&mut self, permutation: Permutation) -> Output {
         self.state.xor_shake_padding(self.rate_offset);
         permutation.permute(&mut self.state);
         let mut output = Output::default();

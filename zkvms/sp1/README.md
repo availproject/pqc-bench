@@ -173,9 +173,9 @@ It prints the instruction count, the syscall count, and the prover gas.
 
 | Metric | Minimum | Median | Maximum |
 | --- | ---: | ---: | ---: |
-| Instructions | 1348568 | 1358839 | 1358839 |
+| Instructions | 798716 | 820707 | 820707 |
 | Syscalls | 2165 | 2207 | 2207 |
-| Prover gas | 4124810 | 4165390 | 4165390 |
+| Prover gas | 3729588 | 3761550 | 3761550 |
 
 ### Proving time
 

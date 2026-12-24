@@ -13,16 +13,17 @@ Each signature scheme has one zkVM-agnostic implementation, and each zkVM has a 
 | GRANDPA justification, 801 of 1200 authorities | [leanXMSS](signatures/lean-xmss/README.md#grandpa-justification-cost-in-leanvm) | [SP1 v6.10.0](zkvms/sp1/README.md#leanxmss-grandpa-justifications-and-babe-header-ranges) | 92,689,332 | 1.21 MiB | 23 s | 51.9 ms | SPN |
 | BABE header range, 64 headers, 1200 authorities | [leanXMSS](signatures/lean-xmss/README.md#babe-header-range-cost-in-leanvm) | [SP1 v6.10.0](zkvms/sp1/README.md#leanxmss-grandpa-justifications-and-babe-header-ranges) | 12,527,491 | 1.21 MiB | 20 s | 41.8 ms | SPN |
 | One signature verification | [SLH-DSA-SHAKE-128s](signatures/slh-dsa/README.md) | [SP1 v6.10.0](zkvms/sp1/README.md) | 1,358,839 | n/a | 94.8 s | n/a | Xeon Gold 5418Y |
-| One signature verification | [SLH-DSA-SHAKE-128s](signatures/slh-dsa/README.md) | [ZisK v1.4.0-alpha](zkvms/zisk/README.md) | 229,143 | n/a | n/a | n/a | i7-1260P |
+| Batch of 100 signature verifications | [SLH-DSA-SHAKE-128s](signatures/slh-dsa/README.md) | [ZisK v1.4.0-alpha](zkvms/zisk/README.md#proving-time) | 13,044,648 | 403.1 KiB | 15.2 s | 3.21 ms | RTX 4090 |
 
 - **M1 Max:** Apple M1 Max, 10 cores, 32 GB RAM; leanVM's experimental prover at log inverse rate 2, compiled for the machine's CPU.
 - **SPN:** the Succinct Prover Network (mainnet auction), compressed STARK; proving time is the network's created-to-fulfilled time, and verification ran on the M1 Max. SP1 cycles are RISC-V instructions, with each Keccak permutation in SP1's precompile.
-- **Xeon Gold 5418Y:** Intel Xeon Gold 5418Y, 58.6 GB RAM; SP1 compressed STARK on the CPU.
-- **i7-1260P:** Intel Core i7-1260P, 15.3 GiB RAM; ZisK emulator only, with no proof.
-- The SLH-DSA cycles are the median over the vectors that must verify. Its prover gas and Succinct Prover Network cost are in the [SP1 README](zkvms/sp1/README.md).
+- **Xeon Gold 5418Y:** Intel Xeon Gold 5418Y, 16 vCPUs, 58.6 GB RAM; SP1 compressed STARK on the CPU.
+- **RTX 4090:** NVIDIA GeForce RTX 4090, 24 GB, driver 595.112.13, in a machine with two AMD EPYC 7452 CPUs and 1 TiB RAM; ZisK VADCOP final STARK on the GPU, and verification on the CPU.
+- The SP1 SLH-DSA cycles are the median over the vectors that must verify. Its prover gas and Succinct Prover Network cost are in the [SP1 README](zkvms/sp1/README.md).
 - On the Succinct Prover Network, a proof of one SLH-DSA verification costs 0.4569 PROVE, and the base fee is almost all of it.
   In a proof of 100 verifications, one verification costs 0.0065 PROVE.
 - The ZisK cycles are ZisK steps, which ZisK counts after it transpiles RISC-V into its own instruction set, and not SP1 instructions.
+- The ZisK batch repeats the two vectors that must verify. One signature costs 130,446 steps, 151.7 ms of proving, 4,127.6 bytes of proof, and 32.1 µs of verification.
 
 Each row links to the README with the full results and the command that reproduces them.
 [BENCHMARKS.md](BENCHMARKS.md) indexes every benchmark, and [`bench/`](bench) keeps the raw output of each run.

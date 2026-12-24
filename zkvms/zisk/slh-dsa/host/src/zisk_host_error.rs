@@ -8,6 +8,7 @@ pub enum ZiskHostError {
     Setup { reason: String },
     Proving { reason: String },
     ProofVerification { reason: String },
+    ProofEncoding { reason: String },
     PublicValues(PublicValuesDecodingError),
 }
 
@@ -19,6 +20,7 @@ impl fmt::Display for ZiskHostError {
             Self::Setup { reason } => write!(formatter, "ZisK program setup failed: {reason}"),
             Self::Proving { reason } => write!(formatter, "ZisK proving failed: {reason}"),
             Self::ProofVerification { reason } => write!(formatter, "ZisK proof verification failed: {reason}"),
+            Self::ProofEncoding { reason } => write!(formatter, "ZisK proof could not be encoded: {reason}"),
             Self::PublicValues(source) => write!(formatter, "ZisK guest committed malformed public values: {source}"),
         }
     }

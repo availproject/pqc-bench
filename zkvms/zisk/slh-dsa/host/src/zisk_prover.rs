@@ -30,8 +30,8 @@ impl<Parameters: ZiskGuestInstance> ZiskProver<Parameters> {
         })
     }
 
-    pub fn prove(&self, request: &VerificationRequest) -> Result<ZiskProof, ZiskHostError> {
-        let stdin = ZiskGuestInput::from_request(request).into_stdin();
+    pub fn prove(&self, requests: &[VerificationRequest]) -> Result<ZiskProof, ZiskHostError> {
+        let stdin = ZiskGuestInput::from_requests(requests).into_stdin();
         let result = self
             .client
             .prove(&Parameters::GUEST_PROGRAM, stdin)
@@ -49,5 +49,15 @@ impl<Parameters: ZiskGuestInstance> ZiskProver<Parameters> {
         let mut public_values = [0; CLAIM_DIGEST_PUBLIC_VALUES_BYTE_LENGTH];
         proof.result.get_public_values_slice(&mut public_values);
         Ok(VerificationClaimDigest::from_public_values(&public_values)?)
+    }
+}
+
+impl ZiskProof {
+    /// The size of the proof's flat layout, without the random seed trailer that `ProveResult::save_proof` adds.
+    pub fn byte_length(&self) -> Result<usize, ZiskHostError> {
+        self.result
+            .get_proof_bytes()
+            .map(|bytes| bytes.len())
+            .map_err(|source| ZiskHostError::ProofEncoding { reason: source.to_string() })
     }
 }

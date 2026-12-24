@@ -25,6 +25,23 @@ impl VerificationClaimDigest {
         }
     }
 
+    /// Folds the claims into one: accepted only if every claim is accepted, over the SHAKE256 digest of the public values of each claim digest, in order.
+    #[must_use]
+    pub fn aggregate<Permutation: KeccakPermutation>(claims: &[Self], permutation: Permutation) -> Self {
+        let mut absorber = Shake256Absorber::new(permutation);
+        for claim in claims {
+            absorber.absorb(&claim.to_public_values());
+        }
+        let mut inputs_digest = [0; INPUTS_DIGEST_BYTE_LENGTH];
+        absorber.finalize().squeeze(&mut inputs_digest);
+        let verdict = if claims.iter().all(|claim| claim.verdict == Verdict::Accepted) {
+            Verdict::Accepted
+        } else {
+            Verdict::Rejected
+        };
+        Self { verdict, inputs_digest }
+    }
+
     pub fn from_public_values(public_values: &[u8]) -> Result<Self, PublicValuesDecodingError> {
         let (verdict_byte, after_verdict) = public_values.split_first().ok_or(PublicValuesDecodingError::MissingVerdict)?;
         let (inputs_digest, _) = after_verdict
@@ -105,6 +122,25 @@ mod tests {
             hasher.finalize_xof().read(&mut expected);
             assert_eq!(digest.inputs_digest(), &expected);
             assert_eq!(digest.verdict(), claim.verdict());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn aggregate_is_shake256_of_every_claim_digest_and_is_accepted_only_if_all_are() -> Result<(), Box<dyn Error>> {
+        let digests: Vec<_> = ExternalVectorClaim::all()?.into_iter().map(|external| external.digest).collect();
+        let accepted: Vec<_> = digests.iter().copied().filter(|digest| digest.verdict() == Verdict::Accepted).collect();
+        assert!(!accepted.is_empty() && accepted.len() < digests.len());
+        for (claims, expected_verdict) in [(&digests, Verdict::Rejected), (&accepted, Verdict::Accepted)] {
+            let mut expected = [0; INPUTS_DIGEST_BYTE_LENGTH];
+            let mut hasher = Shake256::default();
+            for claim in claims {
+                hasher.update(&claim.to_public_values());
+            }
+            hasher.finalize_xof().read(&mut expected);
+            let aggregate = VerificationClaimDigest::aggregate(claims, NativeKeccak::new());
+            assert_eq!(aggregate.inputs_digest(), &expected);
+            assert_eq!(aggregate.verdict(), expected_verdict);
         }
         Ok(())
     }

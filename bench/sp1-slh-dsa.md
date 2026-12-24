@@ -14,9 +14,11 @@ make bench-sp1-slh-dsa-execution
 
 | Metric | Minimum | Median | Maximum |
 | --- | ---: | ---: | ---: |
-| Instructions | 1,348,568 | 1,358,839 | 1,358,839 |
+| Instructions | 798,716 | 820,707 | 820,707 |
 | Syscalls | 2,165 | 2,207 | 2,207 |
-| Prover gas | 4,124,810 | 4,165,390 | 4,165,390 |
+| Prover gas | 3,729,588 | 3,761,550 | 3,761,550 |
+
+The proving time and the network proof below are from before this change.
 
 ## Proving time
 
