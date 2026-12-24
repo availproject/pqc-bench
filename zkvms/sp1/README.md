@@ -179,7 +179,7 @@ It prints the instruction count, the syscall count, and the prover gas.
 
 ### Proving time
 
-Run one of these commands on a proving machine to measure the time to make a compressed STARK proof:
+Run one of these commands on a proving machine to measure the time to make one compressed STARK proof of 100 verifications:
 
 ```bash
 make bench-sp1-slh-dsa-prove-cpu
@@ -189,12 +189,8 @@ make bench-sp1-slh-dsa-prove-cuda
 Do not run these benchmarks on a machine with little memory.
 SP1 proving needs atleast 16GiB memory.
 
-```bash
-# CPU proving on Intel(R) Xeon(R) Gold 5418Y with 58.6 GB RAM
-
-sp1/prove_compressed/shake_128s_simple
-                        time:   [94.124 s 94.776 s 95.459 s]
-```
+The benchmark proves the batch guest program `slh_dsa_shake_128s_batch`, with the same 100 signatures as the example `prove_on_spn`.
+Divide the time by 100 to get the time for each signature.
 
 ### Proving on the Succinct Prover Network
 

@@ -39,11 +39,11 @@ bench-sp1-slh-dsa-execution: ## Report SP1 instruction, syscall and gas cost of 
 	cargo bench -p slh-dsa-sp1-host --bench execution_cost
 
 .PHONY: bench-sp1-slh-dsa-prove-cpu
-bench-sp1-slh-dsa-prove-cpu: ## Benchmark SP1 compressed proving time of SLH-DSA verify on CPU (run on a proving machine)
+bench-sp1-slh-dsa-prove-cpu: ## Benchmark SP1 compressed proving time of 100 SLH-DSA verifies in one proof on CPU (run on a proving machine)
 	cargo bench -p slh-dsa-sp1-host --bench proving_time --features proving
 
 .PHONY: bench-sp1-slh-dsa-prove-cuda
-bench-sp1-slh-dsa-prove-cuda: ## Benchmark SP1 compressed proving time of SLH-DSA verify on a CUDA GPU (run on a proving machine)
+bench-sp1-slh-dsa-prove-cuda: ## Benchmark SP1 compressed proving time of 100 SLH-DSA verifies in one proof on a CUDA GPU (run on a proving machine)
 	cargo bench -p slh-dsa-sp1-host --bench proving_time --features proving,cuda
 
 .PHONY: example-sp1-slh-dsa-prove-on-spn
