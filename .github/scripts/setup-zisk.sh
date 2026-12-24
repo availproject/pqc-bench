@@ -19,6 +19,7 @@ echo "CLANG_PATH=${llvm_dir}/bin/clang" >> "${GITHUB_ENV}"
 echo "LIBCLANG_PATH=${llvm_dir}/lib" >> "${GITHUB_ENV}"
 
 # The tests and the execution benchmark run in the emulator, which needs no proving key.
-curl -sSfL "https://raw.githubusercontent.com/0xPolygonHermez/zisk/v${ZISK_VERSION}/ziskup/install.sh" -o "${RUNNER_TEMP}/install-ziskup.sh"
-bash "${RUNNER_TEMP}/install-ziskup.sh" --version "${ZISK_VERSION}" --nokey --cpu
+# Do not use install.sh: it runs ziskup of the main branch from ~/.zisk/bin, and the release archive overwrites that file while bash reads it.
+curl -sSfL "https://raw.githubusercontent.com/0xPolygonHermez/zisk/v${ZISK_VERSION}/ziskup/ziskup" -o "${RUNNER_TEMP}/ziskup"
+bash "${RUNNER_TEMP}/ziskup" --version "${ZISK_VERSION}" --nokey --cpu
 echo "${HOME}/.zisk/bin" >> "${GITHUB_PATH}"
