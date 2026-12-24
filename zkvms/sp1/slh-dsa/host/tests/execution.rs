@@ -1,7 +1,7 @@
-use slh_dsa::Shake128s;
-use slh_dsa_circuit::{Verdict, VerificationRequest};
+use slh_dsa::{NativeKeccak, Shake128s};
+use slh_dsa_circuit::{BatchVerificationClaim, Verdict, VerificationClaimDigest, VerificationRequest};
 use slh_dsa_kat::{ExpectedVerdict, SignatureInterface, SignatureVerificationVector};
-use slh_dsa_sp1_host::Sp1Executor;
+use slh_dsa_sp1_host::{Sp1Executor, Sp1VerificationBatch};
 use std::error::Error;
 
 struct ExecutionFixture {
@@ -18,6 +18,22 @@ impl ExecutionFixture {
                 .filter(|vector| matches!(vector.interface(), SignatureInterface::External { .. }))
                 .collect(),
         })
+    }
+
+    fn requests(&self) -> Result<Vec<VerificationRequest>, Box<dyn Error>> {
+        let mut requests = Vec::new();
+        for vector in &self.vectors {
+            let SignatureInterface::External { context } = vector.interface() else {
+                return Err("vector is not external".into());
+            };
+            requests.push(VerificationRequest::new(
+                vector.public_key().to_vec(),
+                vector.message().to_vec(),
+                context.clone(),
+                vector.signature().to_vec(),
+            )?);
+        }
+        Ok(requests)
     }
 }
 
@@ -50,5 +66,25 @@ fn guest_gives_expected_verdict_for_every_external_vector_and_commits_its_inputs
         assert_eq!(execution.claim().context(), context.as_slice());
         assert_eq!(execution.claim().message(), vector.message());
     }
+    Ok(())
+}
+
+#[test]
+fn batch_guest_commits_the_native_claim_digest_of_every_external_vector_in_order() -> Result<(), Box<dyn Error>> {
+    let fixture = ExecutionFixture::new()?;
+    let requests = fixture.requests()?;
+    let expected_claim = BatchVerificationClaim::new(
+        requests
+            .iter()
+            .map(|request| {
+                let claim = request.clone().evaluate::<Shake128s, NativeKeccak>(NativeKeccak::new());
+                VerificationClaimDigest::new(&claim, NativeKeccak::new())
+            })
+            .collect(),
+    );
+    let execution = fixture.executor.execute_batch(&Sp1VerificationBatch::new(requests)?)?;
+    assert_eq!(execution.claim(), &expected_claim);
+    assert!(execution.claim().claim_digests().iter().any(|digest| digest.verdict() == Verdict::Accepted));
+    assert!(execution.claim().claim_digests().iter().any(|digest| digest.verdict() == Verdict::Rejected));
     Ok(())
 }

@@ -28,6 +28,7 @@ pub enum PublicValuesDecodingError {
     MissingContextLength,
     TruncatedContext { declared_byte_length: u8, actual_byte_length: usize },
     TruncatedInputsDigest { actual_byte_length: usize },
+    TrailingClaimDigestBytes { trailing_byte_length: usize },
 }
 
 impl Verdict {
@@ -127,6 +128,10 @@ impl fmt::Display for PublicValuesDecodingError {
             Self::TruncatedInputsDigest { actual_byte_length } => write!(
                 formatter,
                 "public values have only {actual_byte_length} bytes after the verdict, which is too few for an inputs digest"
+            ),
+            Self::TrailingClaimDigestBytes { trailing_byte_length } => write!(
+                formatter,
+                "public values end with {trailing_byte_length} bytes, which is too few for one more claim digest"
             ),
         }
     }

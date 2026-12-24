@@ -2,9 +2,10 @@ use crate::sp1_guest_input::Sp1GuestInput;
 use crate::sp1_guest_instance::Sp1GuestInstance;
 use crate::sp1_host_error::Sp1HostError;
 use crate::sp1_network_private_key::NetworkPrivateKey;
+use crate::sp1_verification_batch::Sp1VerificationBatch;
 use core::fmt;
 use core::marker::PhantomData;
-use slh_dsa_circuit::{VerificationClaim, VerificationRequest};
+use slh_dsa_circuit::BatchVerificationClaim;
 use sp1_sdk::blocking::{NetworkProver, ProveRequest, Prover, ProverClient};
 use sp1_sdk::network::{B256, NetworkMode, get_default_rpc_url_for_mode, get_explorer_url_for_mode};
 use sp1_sdk::{ProvingKey, SP1ProvingKey};
@@ -30,7 +31,7 @@ impl<Parameters: Sp1GuestInstance> Sp1NetworkProver<Parameters> {
             .private_key(private_key.as_hex())
             .build();
         let proving_key = client
-            .setup(Parameters::GUEST_ELF)
+            .setup(Parameters::BATCH_GUEST_ELF)
             .map_err(|source| Sp1HostError::Setup { reason: source.to_string() })?;
         Ok(Self {
             client,
@@ -39,8 +40,8 @@ impl<Parameters: Sp1GuestInstance> Sp1NetworkProver<Parameters> {
         })
     }
 
-    pub fn request_proof(&self, request: &VerificationRequest) -> Result<Sp1NetworkProofRequest, Sp1HostError> {
-        let stdin = Sp1GuestInput::from_request(request).into_stdin();
+    pub fn request_proof(&self, batch: &Sp1VerificationBatch) -> Result<Sp1NetworkProofRequest, Sp1HostError> {
+        let stdin = Sp1GuestInput::from_batch(batch).into_stdin();
         let request_id = self
             .client
             .prove(&self.proving_key, stdin)
@@ -50,7 +51,7 @@ impl<Parameters: Sp1GuestInstance> Sp1NetworkProver<Parameters> {
         Ok(Sp1NetworkProofRequest { request_id })
     }
 
-    pub fn wait_for_proof(&self, proof_request: Sp1NetworkProofRequest) -> Result<VerificationClaim, Sp1HostError> {
+    pub fn wait_for_proof(&self, proof_request: Sp1NetworkProofRequest) -> Result<BatchVerificationClaim, Sp1HostError> {
         let proof = self
             .client
             .wait_proof(proof_request.request_id, None, None)
@@ -61,7 +62,7 @@ impl<Parameters: Sp1GuestInstance> Sp1NetworkProver<Parameters> {
         self.client
             .verify(&proof, ProvingKey::verifying_key(&self.proving_key), None)
             .map_err(|source| Sp1HostError::ProofVerification { reason: source.to_string() })?;
-        Ok(VerificationClaim::from_public_values::<Parameters>(proof.public_values.as_slice())?)
+        Ok(BatchVerificationClaim::from_public_values(proof.public_values.as_slice())?)
     }
 }
 
